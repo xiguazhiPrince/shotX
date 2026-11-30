@@ -1,0 +1,9 @@
+shotx (0.9.0) unstable; urgency=medium
+
+  * 首个打包版本。
+  * 安装桌面条目、应用图标与 AppStream 元数据，满足 xdg-desktop-portal
+    对反向域名 app id 的要求（全局快捷键按 app id 记账）。
+  * Python 模块装到 /usr/lib/python3/dist-packages/shotx，使贴图窗口、
+    录制计时条等内部子进程的 ``python3 -m shotx`` 能直接工作。
+
+ -- xiguazhiPrince <34903051+xiguazhiPrince@users.noreply.github.com>  Mon, 30 Nov 2026 17:30:00 +0800

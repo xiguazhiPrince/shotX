@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -72,6 +73,12 @@ class Paths:
         ):
             if candidate.exists():
                 return candidate
+        # 发行版包（deb / flatpak / snap）可能装在别的前缀，PATH 里能找到就以 PATH 为准。
+        # 这一步很重要：桌面条目的 Exec 与 GNOME 自定义快捷键都写入这个路径，
+        # 写错了就会出现"点菜单没反应、快捷键调到别的版本"。
+        found = shutil.which("shotx")
+        if found:
+            return Path(found)
         return Path.home() / ".local/bin/shotx"
 
 

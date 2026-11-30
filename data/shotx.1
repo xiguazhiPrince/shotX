@@ -1,0 +1,130 @@
+.TH SHOTX 1 "2026-11-30" "定格 ShotX 0.9.0" "用户命令"
+.SH 名称
+shotx \- 在 GNOME / Wayland 上截图、标注、贴图与录屏
+.SH 用法
+.B shotx
+[\fI选项\fR]
+.SH 描述
+.B 定格 ShotX
+是一个截图与录屏工具，面向 GNOME 与 Wayland。它通过
+.BR xdg-desktop-portal (5)
+申请屏幕访问权限，因此不需要 root，也不需要关闭 Wayland 的沙箱。
+.PP
+不带参数运行时打开控制中心窗口。控制中心里可以完成系统授权、快捷键绑定、
+开机自启动与保存目录等设置；关闭窗口后是否退到托盘由设置决定。
+.PP
+所有子进程（贴图窗口、录制计时条）都由同一个可执行文件以内部参数启动，
+不需要额外的辅助程序。
+.SH 选项
+.TP
+.B \-\-daemon
+后台常驻：注册 portal 快捷键、显示托盘图标，不打开主窗口。
+.TP
+.BI \-\-capture " [area|screen|window|last]"
+截图。不带参数时等同
+.BR area 。
+.B last
+表示重复上一次的选区。
+.TP
+.BI \-\-record " [area|screen|window]"
+开始录制。不带参数时等同
+.BR area 。
+.TP
+.B \-\-delay\-capture
+延时三秒后截图。
+.TP
+.BI \-\-pin\-file " 文件"
+把指定图片贴到屏幕最上层。
+.TP
+.B \-\-pin\-last
+把最近一张截图贴到屏幕最上层。
+.TP
+.B \-\-settings
+直接打开设置页。
+.TP
+.B \-\-recent
+直接打开最近保存列表。
+.TP
+.B \-\-diagnose
+打印本机能力矩阵：portal 版本、GStreamer 元素、剪贴板后端、X11 授权等。
+.TP
+.B \-\-json
+配合
+.B \-\-diagnose
+输出 JSON。
+.TP
+.B \-\-selftest
+无界面自检，不弹窗口、不触发系统授权，仅验证纯逻辑与环境依赖。
+.TP
+.B \-\-version
+打印版本号。
+.TP
+.B \-\-debug
+打开调试日志（等同设置
+.BR SHOTX_DEBUG=1 ）。
+.TP
+.B \-\-quit
+让正在运行的实例退出。
+.SH 示例
+.TP
+.B shotx --capture area
+按快捷键之外的入口发起一次选区截图。
+.TP
+.B shotx --diagnose --json
+把本机能力矩阵输出成 JSON，便于反馈问题。
+.TP
+.B shotx --selftest
+安装后验证环境是否齐全。
+.SH 环境变量
+.TP
+.B SHOTX_DEBUG
+设为 1 时输出 portal 与 GStreamer 的细节日志。
+.TP
+.B SHOTX_SAFE_RENDER
+设为 1 时强制软件渲染（
+.BR GSK_RENDERER=cairo "、" GDK_DEBUG=gl-disable ），
+用于绕开 GL/EGL 相关的花屏与卡顿。
+.TP
+.B SHOTX_CONFIG_HOME
+覆盖配置目录，默认
+.IR ~/.config/shotx 。
+.TP
+.B SHOTX_CACHE_HOME
+覆盖缓存目录，默认
+.IR ~/.cache/shotx 。
+.TP
+.B SHOTX_DATA_HOME
+覆盖数据目录，默认
+.IR ~/.local/share/shotx 。
+.TP
+.B SHOTX_PICTURES_DIR
+覆盖默认截图保存目录，默认
+.IR ~/Pictures/ShotX 。
+.SH 文件
+.TP
+.I ~/.config/shotx/config.toml
+配置。原子写入，修改即时生效。
+.TP
+.I ~/.cache/shotx/shotx.log
+日志，1 MB 轮转三份。
+.TP
+.I ~/.cache/shotx/pins.json
+贴图位置记忆。
+.TP
+.I ~/.config/autostart/io.github.shotx.ShotX.desktop
+开机自启动条目。
+.SH 说明
+在 Wayland 下，普通应用不能直接读取屏幕：本程序只能通过 portal 取图，
+所以窗口截图会弹出系统的窗口选择器，贴图窗口由 XWayland 承载。
+这是平台限制，不是缺陷。
+.PP
+托盘图标需要 GNOME 的 AppIndicators 扩展；没有托盘时程序仍可通过快捷键
+和控制中心正常使用。
+.SH 参见
+.BR gnome-shell (1),
+.BR xdg-desktop-portal (5),
+.BR gst-launch-1.0 (1)
+.SH 缺陷
+请到
+.I https://github.com/xiguazhiPrince/shotX/issues
+反馈。

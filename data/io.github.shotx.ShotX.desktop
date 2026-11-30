@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=定格 ShotX
+Name[zh_CN]=定格 ShotX
+GenericName=截图与录制
+GenericName[zh_CN]=截图与录制
+Comment=截图、标注、贴图置顶与录屏
+Comment[zh_CN]=截图、标注、贴图置顶与录屏
+Exec=shotx
+TryExec=shotx
+Icon=io.github.shotx.ShotX
+Terminal=false
+Categories=Graphics;
+Keywords=screenshot;capture;record;annotate;pin;
+Keywords[zh_CN]=截图;截屏;录屏;录制;标注;贴图;
+StartupNotify=false
+StartupWMClass=io.github.shotx.ShotX
+X-GNOME-UsesNotifications=true

@@ -1,0 +1,46 @@
+Source: shotx
+Section: graphics
+Priority: optional
+Maintainer: xiguazhiPrince <34903051+xiguazhiPrince@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-python, python3
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/xiguazhiPrince/shotX
+Vcs-Git: https://github.com/xiguazhiPrince/shotX.git
+Vcs-Browser: https://github.com/xiguazhiPrince/shotX
+
+Package: shotx
+Architecture: all
+Section: graphics
+Priority: optional
+Depends: ${misc:Depends}, ${python3:Depends},
+ python3-gi,
+ python3-pil,
+ gir1.2-gtk-4.0,
+ gir1.2-gdkpixbuf-2.0,
+ gir1.2-pango-1.0,
+ gir1.2-graphene-1.0,
+ gir1.2-gstreamer-1.0,
+ libx11-6,
+ libxext6,
+ gstreamer1.0-plugins-base,
+ gstreamer1.0-plugins-good,
+ gstreamer1.0-plugins-ugly,
+ gstreamer1.0-libav,
+ gstreamer1.0-pipewire,
+ xdg-desktop-portal,
+ gnome-settings-daemon-common
+Recommends: wl-clipboard,
+ xdg-desktop-portal-gnome | xdg-desktop-portal-backend,
+ desktop-file-utils,
+ hicolor-icon-theme,
+ gnome-shell-extension-appindicator
+Suggests: gstreamer1.0-tools
+Description: 截图、标注、贴图置顶与录屏（GNOME / Wayland）
+ 定格 ShotX 是一个面向 GNOME 与 Wayland 的截图与录屏工具。屏幕访问全部走
+ xdg-desktop-portal，因此不需要 root，也不用关闭 Wayland 沙箱。
+ .
+ 功能包括：选区 / 整屏 / 窗口截图，多屏逐屏覆盖与放大镜取色；自由画线、
+ 箭头、矩形、椭圆、文字、打码与实心遮挡；复制到剪贴板、按模板命名保存；
+ 截图贴到屏幕最上层；选区或整屏录屏并支持麦克风、暂停与分段；以及经
+ portal 注册的全局快捷键与托盘菜单。

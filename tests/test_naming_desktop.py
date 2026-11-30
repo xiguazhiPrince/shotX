@@ -89,6 +89,24 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(desktop.autostart_enabled(self.paths))
 
 
+class LauncherPathTests(unittest.TestCase):
+    """系统级安装（deb / flatpak / snap）时启动器不能指到不存在的 ~/.local/bin。"""
+
+    def test_prefers_which_when_no_known_prefix(self):
+        with mock.patch("pathlib.Path.exists", return_value=False), mock.patch(
+            "shotx.paths.shutil.which", return_value="/opt/shotx/bin/shotx"
+        ):
+            self.assertEqual(Paths().launcher_path(), Path("/opt/shotx/bin/shotx"))
+
+    def test_falls_back_to_local_bin_last(self):
+        with mock.patch("pathlib.Path.exists", return_value=False), mock.patch(
+            "shotx.paths.shutil.which", return_value=None
+        ):
+            self.assertEqual(
+                Paths().launcher_path(), Path.home() / ".local/bin/shotx"
+            )
+
+
 class X11IntegrationTests(unittest.TestCase):
     def test_x11_env_returns_auth_when_available(self):
         from shotx.x11 import x11_env

@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+"""定格 ShotX 启动器（安装到 /usr/bin/shotx）。
+
+模块本体装在 /usr/lib/python3/dist-packages/shotx，所以这里不需要改
+sys.path；子进程（贴图窗口、录制计时条）也是用
+``python3 -m shotx`` 拉起的，同样依赖这个安装位置。
+"""
+
+import sys
+
+from shotx.launcher import main
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

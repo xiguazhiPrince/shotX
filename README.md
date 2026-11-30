@@ -36,6 +36,25 @@ python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gst'
 
 ## 安装
 
+### 用 deb 包（推荐）
+
+```bash
+sudo apt install ./shotx_0.9.0_all.deb
+```
+
+会自动补齐 GTK4 / PyGObject / GStreamer 等依赖，装完从应用菜单启动即可。
+自己从源码打包：
+
+```bash
+./packaging/build_deb.py   # → dist/shotx_0.9.0_all.deb
+./packaging/check_deb.py   # 校验清单、依赖、元数据与自检
+```
+
+其它渠道（Flatpak、Snap、PPA）的现状与卡点见
+[docs/packaging.md](docs/packaging.md)。
+
+### 从源码装到当前用户
+
 ```bash
 ./install.sh              # 安装到 ~/.local/share/shotx + ~/.local/bin/shotx
 ./install.sh --autostart  # 同时写入开机自启动
@@ -129,10 +148,12 @@ shotx --quit              # 退出正在运行的实例
 
 ## 验证状态
 
-- `tests/` 下 95 个单元测试覆盖配置、命名、几何、标注渲染、录制管线、portal 参数、托盘图标、
+- `tests/` 下 106 个单元测试覆盖配置、命名、几何、标注渲染、录制管线、portal 参数、托盘图标、
   保存/最近/贴图状态等纯逻辑，全部通过。
 - `shotx --selftest` 在本机 10/10 通过（配置、标注、录制管线、portal 参数、GStreamer 元素、
   剪贴板、portal 版本、X11 授权）。
+- `./packaging/check_deb.py` 对 deb 产物全绿：60 个文件与源码逐字节一致、16 个运行时依赖
+  在本机均已安装、50 个模块可 import、拆包后 `--version` 与 `--selftest` 正常。
 - 真机交互（系统授权对话框、快捷键触发、实际录制播放、多屏 125% 观感）尚未由开发者验证，
   需要按 [docs/verification.md](docs/verification.md) 手动走一遍。
 - 本仓库的开发过程中，曾因反复在自动化会话里拉起 GTK/X11 测试窗口导致一次桌面卡死；
@@ -169,6 +190,9 @@ app/shotx/
   ui/                # 控制中心 / 设置 / 最近 / 关于 + 样式与图标
 tests/               # 纯逻辑单测，不需要图形界面
 tools/               # 开发辅助（覆盖层预览需要图形界面，默认不要自动跑）
+data/                # 桌面条目 / AppStream / 图标 / man 页 / 启动器（打包用）
+debian/              # 标准 debhelper 源包（PPA 用）
+packaging/           # build_deb.py（免 root 构建）、check_deb.py（产物校验）
 ```
 
 设计稿与预览图保留在 `design.html`、`.png/`，没有改动。

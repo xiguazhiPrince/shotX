@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.shotx.ShotX</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>定格 ShotX</name>
+  <summary>GNOME / Wayland 上的截图、标注、贴图与录屏工具</summary>
+
+  <description>
+    <p>
+      定格 ShotX 是一个面向 GNOME 与 Wayland 的截图工具。所有屏幕访问都走
+      xdg-desktop-portal，因此不需要额外的系统权限，也不用关闭 Wayland 沙箱。
+    </p>
+    <p>主要能力：</p>
+    <ul>
+      <li>选区、整屏、窗口三种截图，多屏逐屏覆盖，带放大镜与像素取色</li>
+      <li>自由画线、箭头、矩形、椭圆、文字、打码、实心遮挡与高亮</li>
+      <li>复制到剪贴板、按模板命名保存、最近保存列表</li>
+      <li>截图贴在屏幕最上层，可拖动缩放，位置可记忆</li>
+      <li>选区或整屏录屏，支持麦克风、暂停、分段与计时条</li>
+      <li>经 portal 注册的全局快捷键与托盘菜单</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.shotx.ShotX.desktop</launchable>
+
+  <provides>
+    <binary>shotx</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/xiguazhiPrince/shotX</url>
+  <url type="bugtracker">https://github.com/xiguazhiPrince/shotX/issues</url>
+  <url type="vcs-browser">https://github.com/xiguazhiPrince/shotX</url>
+
+  <developer id="io.github.xiguazhiprince">
+    <name>xiguazhiPrince</name>
+  </developer>
+
+  <categories>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.9.0" date="2026-11-30" type="development">
+      <description>
+        <p>首个公开版本：截图、标注、贴图置顶、录屏、快捷键与托盘。</p>
+      </description>
+    </release>
+  </releases>
+</component>

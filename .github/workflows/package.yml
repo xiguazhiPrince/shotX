@@ -1,0 +1,85 @@
+name: package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: 单元测试
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 装运行时依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-gi python3-pil \
+            gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
+            gir1.2-graphene-1.0 gir1.2-gstreamer-1.0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+            gstreamer1.0-pipewire libx11-6 libxext6 wl-clipboard
+      - name: 跑单测
+        run: PYTHONPATH=app python3 -m unittest discover -s tests -v
+
+  deb-local:
+    name: 本地打包（免 root 路径）
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: 装校验工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-gi python3-pil \
+            gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
+            gir1.2-graphene-1.0 gir1.2-gstreamer-1.0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+            gstreamer1.0-pipewire libx11-6 libxext6 wl-clipboard \
+            desktop-file-utils appstream
+      - name: 构建
+        run: |
+          ./packaging/build_deb.py
+          ./packaging/check_deb.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shotx-deb
+          path: |
+            dist/shotx_*.deb
+            dist/SHA256SUMS
+
+  deb-official:
+    name: 官方 debhelper 构建 + lintian
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: 装打包工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dpkg-dev debhelper dh-python lintian fakeroot
+      - name: dpkg-buildpackage
+        run: |
+          dpkg-buildpackage -us -uc -b
+      - name: 收拢产物
+        run: |
+          mkdir -p dist
+          cp -v ../shotx_*_all.deb ../shotx_*.changes ../shotx_*.buildinfo dist/ || true
+      - name: lintian
+        run: |
+          # lintian 只做提示，不让样式问题把构建搞红
+          lintian --no-tag-display-limit dist/shotx_*.changes || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shotx-deb-official
+          path: |
+            dist/shotx_*.deb
+            dist/shotx_*.changes
+            dist/shotx_*.buildinfo

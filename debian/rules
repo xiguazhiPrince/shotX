@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+# 官方 debhelper 构建路径（PPA / Launchpad / CI 用这个）。
+# 本地免 root 构建用 ./packaging/build_deb.py，两条路径共用同一份文件清单。
+
+export PYTHONPATH := $(CURDIR)/app
+
+%:
+	dh $@ --with python3
+
+override_dh_auto_configure:
+	# 纯 Python 项目，没有 configure 步骤。
+
+override_dh_auto_build:
+	# 没有编译步骤；图标与 man 页是仓库里的静态文件。
+
+override_dh_auto_test:
+	# 单测需要 GTK4 / GStreamer 的 typelib；构建环境里不装这些，
+	# 单测在 CI 的独立步骤里跑（见 .github/workflows/package.yml）。
+
+override_dh_auto_install:
+	python3 packaging/build_deb.py --stage-dir debian/shotx --for-dh
