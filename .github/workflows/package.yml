@@ -104,6 +104,8 @@ jobs:
         with:
           name: shotx-deb-official
           path: build/official
+      - name: 看看拿到了什么
+        run: ls -l build/official
       - name: 版本号与 tag 对得上吗
         run: ./packaging/check_version.py "$GITHUB_REF_NAME" --deb-dir build/official
       - name: 发之前把包再校验一遍
@@ -113,8 +115,10 @@ jobs:
       - name: 生成校验和
         working-directory: build/official
         run: |
+          # .changes / .buildinfo 的名字带的是构建机架构（shotx_0.9.0_amd64.*），
+          # 不是 _all，别用 _all 去匹配。
           : > SHA256SUMS
-          for f in shotx_*_all.deb shotx_*_all.changes shotx_*_all.buildinfo; do
+          for f in shotx_*.deb shotx_*.changes shotx_*.buildinfo; do
             if [ -f "$f" ]; then sha256sum "$f" >> SHA256SUMS; fi
           done
           cat SHA256SUMS
@@ -154,12 +158,21 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           PRERELEASE=()
           case "$VERSION" in *~*) PRERELEASE=(--prerelease) ;; esac
-          FILES=(shotx_*_all.deb SHA256SUMS)
-          for f in shotx_*_all.changes shotx_*_all.buildinfo; do
+          FILES=(shotx_*.deb SHA256SUMS)
+          for f in shotx_*.changes shotx_*.buildinfo; do
             if [ -f "$f" ]; then FILES+=("$f"); fi
           done
-          gh release create "$GITHUB_REF_NAME" \
-            --title "定格 ShotX ${VERSION}" \
-            --notes-file ../../release-notes.md \
-            "${PRERELEASE[@]}" \
-            "${FILES[@]}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # 重跑（比如修了 workflow）时更新既有 Release，而不是整个 job 失败
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "定格 ShotX ${VERSION}" \
+              --notes-file ../../release-notes.md \
+              "${PRERELEASE[@]}"
+            gh release upload "$GITHUB_REF_NAME" --clobber "${FILES[@]}"
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "定格 ShotX ${VERSION}" \
+              --notes-file ../../release-notes.md \
+              "${PRERELEASE[@]}" \
+              "${FILES[@]}"
+          fi
