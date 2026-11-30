@@ -12,7 +12,7 @@ jobs:
     name: 单元测试
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 装运行时依赖
         run: |
           sudo apt-get update
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 装校验工具
         run: |
           sudo apt-get update
@@ -67,12 +67,14 @@ jobs:
     runs-on: ubuntu-24.04
     needs: test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 装打包工具
         run: |
           sudo apt-get update
+          # dpkg-checkbuilddeps 对所有源码包隐含要求 build-essential:native，
+          # GitHub 的 ubuntu-24.04 镜像里没装这个元包，必须显式装。
           sudo apt-get install -y --no-install-recommends \
-            dpkg-dev debhelper dh-python lintian fakeroot
+            build-essential dpkg-dev debhelper dh-python lintian fakeroot
       - name: dpkg-buildpackage
         run: |
           set -o pipefail
