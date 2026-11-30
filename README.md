@@ -39,6 +39,7 @@ python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gst'
 ### 用 deb 包（推荐）
 
 ```bash
+# 从 Releases 页面下载 shotx_<版本>_all.deb，然后：
 sudo apt install ./shotx_0.9.0_all.deb
 ```
 

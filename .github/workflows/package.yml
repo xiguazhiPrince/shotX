@@ -14,15 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: 装运行时依赖
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            python3-gi python3-pil \
-            gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
-            gir1.2-graphene-1.0 gir1.2-gstreamer-1.0 \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            gstreamer1.0-plugins-ugly gstreamer1.0-libav \
-            gstreamer1.0-pipewire libx11-6 libxext6 wl-clipboard
+        run: ./packaging/ci-runtime-deps.sh
+      - name: 版本号一致性
+        run: ./packaging/check_version.py
       - name: 跑单测
         run: PYTHONPATH=app python3 -m unittest discover -s tests -v
 
@@ -32,18 +26,9 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v5
-      - name: 装校验工具
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            python3-gi python3-pil \
-            gir1.2-gtk-4.0 gir1.2-gdkpixbuf-2.0 gir1.2-pango-1.0 \
-            gir1.2-graphene-1.0 gir1.2-gstreamer-1.0 \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            gstreamer1.0-plugins-ugly gstreamer1.0-libav \
-            gstreamer1.0-pipewire libx11-6 libxext6 wl-clipboard \
-            desktop-file-utils appstream
-      - name: 构建
+      - name: 装运行时依赖
+        run: ./packaging/ci-runtime-deps.sh
+      - name: 构建并校验
         run: |
           set -o pipefail
           ./packaging/build_deb.py
@@ -88,7 +73,9 @@ jobs:
       - name: 收拢产物
         run: |
           mkdir -p dist
-          cp -v ../shotx_*_all.deb ../shotx_*.changes ../shotx_*.buildinfo dist/ || true
+          for f in ../shotx_*.deb ../shotx_*.changes ../shotx_*.buildinfo; do
+            if [ -e "$f" ]; then cp -v "$f" dist/; fi
+          done
       - name: lintian
         run: |
           # lintian 只做提示，不让样式问题把构建搞红
@@ -100,3 +87,79 @@ jobs:
             dist/shotx_*.deb
             dist/shotx_*.changes
             dist/shotx_*.buildinfo
+
+  # 只在推 v* tag 时发布；前面三个 job 全绿才会走到这里。
+  release:
+    name: 发布 Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    needs: [test, deb-local, deb-official]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # 生成变更清单要完整 tag 历史
+      - uses: actions/download-artifact@v4
+        with:
+          name: shotx-deb-official
+          path: build/official
+      - name: 版本号与 tag 对得上吗
+        run: ./packaging/check_version.py "$GITHUB_REF_NAME" --deb-dir build/official
+      - name: 发之前把包再校验一遍
+        run: |
+          ./packaging/ci-runtime-deps.sh
+          ./packaging/check_deb.py build/official/shotx_*.deb
+      - name: 生成校验和
+        working-directory: build/official
+        run: |
+          : > SHA256SUMS
+          for f in shotx_*_all.deb shotx_*_all.changes shotx_*_all.buildinfo; do
+            if [ -f "$f" ]; then sha256sum "$f" >> SHA256SUMS; fi
+          done
+          cat SHA256SUMS
+      - name: 写发布说明
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PREV="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          {
+            echo "## 定格 ShotX ${VERSION}"
+            echo
+            echo "### 安装"
+            echo
+            echo '```bash'
+            echo "sudo apt install ./shotx_${VERSION}_all.deb"
+            echo '```'
+            echo
+            echo "### 校验"
+            echo
+            echo '```bash'
+            echo "sha256sum -c SHA256SUMS"
+            echo '```'
+            echo
+            echo "### 本次变更"
+            echo
+            if [ -n "$PREV" ]; then
+              git log --pretty='- %s' "${PREV}..${GITHUB_REF_NAME}"
+            else
+              echo "- 首个发布"
+            fi
+          } > release-notes.md
+          cat release-notes.md
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: build/official
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PRERELEASE=()
+          case "$VERSION" in *~*) PRERELEASE=(--prerelease) ;; esac
+          FILES=(shotx_*_all.deb SHA256SUMS)
+          for f in shotx_*_all.changes shotx_*_all.buildinfo; do
+            if [ -f "$f" ]; then FILES+=("$f"); fi
+          done
+          gh release create "$GITHUB_REF_NAME" \
+            --title "定格 ShotX ${VERSION}" \
+            --notes-file ../../release-notes.md \
+            "${PRERELEASE[@]}" \
+            "${FILES[@]}"

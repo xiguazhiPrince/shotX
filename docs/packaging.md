@@ -211,7 +211,35 @@ shotx --selftest
 
 ---
 
-## 五、发布检查清单
+## 五、自动发布（打 tag 就发）
+
+推一个 `v*` 标签，GitHub Actions 会自动跑完测试、打两个包、校验、发 Release：
+
+```bash
+git tag v0.9.0
+git push origin v0.9.0
+```
+
+发布前会依次卡这几道关，任何一道不过都不会发：
+
+1. 三个打包 job 全绿（单测、免 root 构建、debhelper 构建 + lintian）；
+2. `packaging/check_version.py`：tag 必须等于 `v` + 版本号，且
+   `app/shotx/__init__.py`、`debian/changelog`、metainfo 三处版本一致；
+3. 对 debhelper 打的包再跑一次 `check_deb.py`（和 ship 出去的完全是同一个文件）。
+
+Release 里挂的资产：`shotx_<版本>_all.deb`、`SHA256SUMS`、`.changes`、
+`.buildinfo`（后两个是构建溯源，lintian 和 Launchpad 都用得上）。
+
+预发布用 `~`，不要用连字符 —— native 包的版本里不能有连字符：
+
+```bash
+# 版本号写 0.9.0~rc1，tag 也写 v0.9.0~rc1，会自动标成 Pre-release
+git tag v0.9.0~rc1
+```
+
+想重发同一个版本，直接删 Release 和 tag 再推一次比较省事；改版本号更干净。
+
+## 六、发布检查清单
 
 - [ ] `app/shotx/__init__.py` 的 `APP_VERSION`、`debian/changelog` 首行、
       metainfo 里的 `<release>` 三处版本一致
@@ -219,4 +247,14 @@ shotx --selftest
 - [ ] `PYTHONPATH=app python3 -m unittest discover -s tests` 全绿
 - [ ] 真机装一遍：`sudo apt install ./dist/shotx_*.deb`，从菜单启动，
       走 `docs/verification.md` 的清单
-- [ ] 打标签、传 dist 产物、写 release notes
+- [ ] `git tag v<version> && git push origin v<version>`，等 Actions 发 Release
+- [ ] Release 出来以后，下载附件在干净机器上装一遍（CI 只能验证到"包是完整的"）
+
+## 七、产物在哪
+
+| 触发 | 产物 | 位置 |
+|---|---|---|
+| push main / PR | 两个 deb + 校验和 | Actions run 的 artifact（要登录、90 天过期） |
+| push `v*` tag | deb + SHA256SUMS + 源码包信息 | GitHub Release（长期、免登录） |
+
+artifact 是给 CI 和临时取包用的；真正给用户装的是 Release 里那一份。
