@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import os
 import re
 import shutil
@@ -89,23 +90,36 @@ def check_control(deb: Path) -> dict[str, str]:
 
 def check_file_set(stage_files: list[tuple[str, bytes, int]], root: Path) -> None:
     print("[files]")
+    # 只给"代码 + 桌面集成"定死清单；文档与 man 页在两条构建路径下名字不同
+    # （本地构建是 changelog.Debian.gz，debhelper 打包是 changelog.gz）。
+    fixed = [
+        (relative, content, mode)
+        for relative, content, mode in stage_files
+        if not relative.startswith(("usr/share/doc/", "usr/share/man/"))
+    ]
+    fixed_paths = {relative for relative, _content, _mode in fixed}
     extracted = {
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
         if path.is_file()
     }
-    expected = {relative for relative, _content, _mode in stage_files}
-
-    missing = sorted(expected - extracted)
-    extra = sorted(extracted - expected)
+    allowed_extra = {
+        "usr/share/doc/shotx/copyright",
+        "usr/share/doc/shotx/changelog.gz",
+        "usr/share/doc/shotx/changelog.Debian.gz",
+        "usr/share/man/man1/shotx.1",
+        "usr/share/man/man1/shotx.1.gz",
+    }
+    missing = sorted(fixed_paths - extracted)
+    extra = sorted(extracted - fixed_paths - allowed_extra)
     if missing:
         fail("包里缺文件：" + "、".join(missing[:5]))
     if extra:
         fail("包里有清单外的文件：" + "、".join(extra[:5]))
     if not missing and not extra:
-        ok(f"{len(expected)} 个文件与源码清单一致")
+        ok(f"{len(fixed_paths)} 个文件与源码清单一致")
 
-    for relative, content, mode in stage_files:
+    for relative, content, mode in fixed:
         path = root / relative
         if not path.exists():
             continue
@@ -125,10 +139,20 @@ def check_file_set(stage_files: list[tuple[str, bytes, int]], root: Path) -> Non
         fail("/usr/bin/shotx 的 shebang 不是 #!/usr/bin/python3")
     if not (root / "usr/share/doc/shotx/copyright").exists():
         fail("缺少 usr/share/doc/shotx/copyright")
-    if not (root / "usr/share/doc/shotx/changelog.Debian.gz").exists():
-        fail("缺少 changelog.Debian.gz")
+    changelogs = list((root / "usr/share/doc/shotx").glob("changelog*")) if (
+        root / "usr/share/doc/shotx"
+    ).exists() else []
+    if not changelogs:
+        fail("缺少 changelog.gz / changelog.Debian.gz")
     if not any((root / "usr/share/man/man1").glob("shotx.1*")):
         fail("缺少 man 页")
+    else:
+        man_page = sorted((root / "usr/share/man/man1").glob("shotx.1*"))[0]
+        raw = man_page.read_bytes()
+        if man_page.suffix == ".gz":
+            raw = gzip.decompress(raw)
+        if raw != (ROOT / "data" / "shotx.1").read_bytes():
+            fail("man 页内容与 data/shotx.1 不一致（包是旧的？）")
     if not FAILURES:
         ok("启动器、版权、changelog、man 页齐全")
 
@@ -237,11 +261,13 @@ def check_runtime(root: Path) -> None:
             ok(f"{flag} 正常" + ("（10/10）" if flag == "--selftest" else ""))
             continue
         broken = [line for line in output.splitlines() if line.startswith("✗")]
-        portal_only = broken and all("portal 版本" in line for line in broken)
-        if portal_only and "+" in output and "通过" in output:
-            # 没有图形会话 / 没有 D-Bus 的机器（例如 CI）上这一项必然失败，
-            # 它验证的是宿主 portal 版本，不是包本身。
-            warn(f"{flag} 只差 portal 版本（无桌面会话时正常）：{broken[0]}")
+        # 这两项查的是宿主环境（D-Bus portal 版本、X11/XWayland 授权），
+        # 在没有桌面会话的容器里必然失败，和包本身无关。
+        env_only = broken and all(
+            any(key in line for key in ("portal 版本", "X11 授权")) for line in broken
+        )
+        if env_only and "通过" in output:
+            warn(f"{flag} 只差宿主环境项（无桌面会话时正常）：{'；'.join(broken)}")
             continue
         fail(f"{flag} 失败（exit={result.returncode}）：{output[:400]}")
 
@@ -338,7 +364,7 @@ def check_dependencies(control: dict[str, str]) -> None:
     print("[deps]")
     depends = control.get("Depends", "")
     items = [
-        re.split(r"[\s(]", item.strip())[0]
+        re.split(r"[\s(:]", item.strip())[0]
         for item in depends.split(",")
         if item.strip()
     ]

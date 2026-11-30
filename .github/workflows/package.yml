@@ -45,8 +45,16 @@ jobs:
             desktop-file-utils appstream
       - name: 构建
         run: |
+          set -o pipefail
           ./packaging/build_deb.py
-          ./packaging/check_deb.py
+          ./packaging/check_deb.py 2>&1 | tee /tmp/local.log
+      - name: 失败时把错误行暴露成 annotation
+        if: failure()
+        run: |
+          # check annotation 不需要登录就能通过 API 读到，失败原因不用翻页面也能看到。
+          grep -aE "(✗|error|Error|错误)" /tmp/local.log 2>/dev/null | head -10 | while IFS= read -r line; do
+            echo "::error title=本地打包::${line//::/：}"
+          done || true
       - uses: actions/upload-artifact@v4
         with:
           name: shotx-deb
@@ -67,7 +75,14 @@ jobs:
             dpkg-dev debhelper dh-python lintian fakeroot
       - name: dpkg-buildpackage
         run: |
-          dpkg-buildpackage -us -uc -b
+          set -o pipefail
+          dpkg-buildpackage -us -uc -b 2>&1 | tee /tmp/build.log
+      - name: 失败时把错误行暴露成 annotation
+        if: failure()
+        run: |
+          grep -aE "(error|Error|错误|unmet|missing)" /tmp/build.log 2>/dev/null | tail -20 | head -10 | while IFS= read -r line; do
+            echo "::error title=debhelper::${line//::/：}"
+          done || true
       - name: 收拢产物
         run: |
           mkdir -p dist
