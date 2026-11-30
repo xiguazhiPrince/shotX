@@ -1,0 +1,188 @@
+# 定格 ShotX
+
+Linux（GNOME / Wayland 优先）上的截图、标注、贴图置顶与录屏工具。
+界面按 `design.html` 的 7 个画面实现：控制中心、设置、截图选区、标注、录制、贴图、边界状态。
+
+> 现状：功能代码已经完成，**自动化单元测试通过**；真机交互（系统授权对话框、快捷键、录制）
+> 需要你在自己的桌面上手动点一次。验证步骤见 [docs/verification.md](docs/verification.md)。
+
+## 功能
+
+- **截图**：选区 / 整屏 / 窗口；多屏逐屏覆盖；放大镜、像素取色、尺寸读数、边缘吸附、延时。
+- **标注**：自由画线、箭头、矩形、椭圆、文字气泡、打码、**实心遮挡**、高亮；撤销 / 重做；颜色、线宽、透明度。
+  标注默认进入「遮挡」模式（按压拖拽即涂实心块，默认黑色，可在颜色盘改色）；
+  打码是不可逆随机块（每块颜色由随机盐值决定，不读取原图像素），敏感内容请用「遮挡」。
+- **输出**：复制到剪贴板（Wayland `wl-copy`）、保存到自定义目录（PNG / JPG / WebP、文件名模板）、
+  保存成功轻提示、最近保存列表。
+- **贴图**：截图钉在屏幕最上层，可拖动、滚轮缩放、双击还原、右键菜单、Esc 关闭、多张并存、位置记忆。
+- **录制**：选区 / 整屏 / 窗口；麦克风（可选系统声）；倒计时；暂停 / 继续；分段；计时 HUD。
+- **主题**：设置 › 通用可切换「跟随系统 / 暗黑 / 明亮」；截图覆盖层、贴图、录制 HUD 始终深色。
+- **集成**：全局快捷键、开机自启动、托盘图标、单实例、`--diagnose` 能力诊断。
+
+## 环境要求
+
+- Ubuntu 24.04+ / GNOME 45+（本机验证环境：Ubuntu 26.04、GNOME Shell 50.1、Wayland）
+- Python 3.11+
+- PyGObject + GTK 4（`python3-gi`、`gir1.2-gtk-4.0`）
+- GStreamer 1.20+（`pipewiresrc`、`x264enc`、`avenc_aac`、`aacparse`、`matroskamux`、`pulsesrc`）
+- Pillow（`python3-pil`）
+- `wl-clipboard`（提供 `wl-copy`，没有时退回 GTK 剪贴板）
+
+检查依赖：
+
+```bash
+python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gst','1.0'); print('ok')"
+```
+
+## 安装
+
+```bash
+./install.sh              # 安装到 ~/.local/share/shotx + ~/.local/bin/shotx
+./install.sh --autostart  # 同时写入开机自启动
+```
+
+安装脚本最后会自动跑一次 `--selftest`（纯逻辑，不弹窗）。它会写入：
+
+- `~/.local/bin/shotx`
+- `~/.local/share/shotx/`（代码）
+- `~/.local/share/applications/io.github.shotx.ShotX.desktop`
+- `~/.local/share/icons/hicolor/scalable/apps/io.github.shotx.ShotX.svg`
+
+GNOME 50 的 portal 要求 app id 与 desktop 条目一致，所以**请从应用菜单或 `~/.local/bin/shotx` 启动**；
+直接从源码目录用 `python3 -m shotx` 运行时，portal 可能把你识别成终端，快捷键会记错应用。
+
+卸载：
+
+```bash
+rm -rf ~/.local/share/shotx ~/.local/bin/shotx
+rm -f ~/.local/share/applications/io.github.shotx.ShotX.desktop
+rm -f ~/.config/autostart/io.github.shotx.ShotX.desktop
+```
+
+## 第一次使用
+
+1. 打开「定格 ShotX」，主页会显示「完成系统集成」清单。
+2. 点「授权屏幕」：系统会弹出共享选择器，勾选需要的屏幕并允许；之后本次登录内一般不再询问。
+   （Wayland 不允许程序直接读屏，只能经 xdg-desktop-portal。）
+3. 点「绑定快捷键」：在系统界面里确认 Ctrl+Alt+A 等键位；不满意可以点「修改」重绑。
+4. 托盘需要 GNOME 的 AppIndicators 扩展；没有托盘时程序仍可通过快捷键和控制中心使用。
+
+## 快捷键（默认）
+
+| 动作 | 键位 |
+|---|---|
+| 选区截图 | `Ctrl+Alt+A` |
+| 整屏截图 | `Print` |
+| 录制 | `Ctrl+Alt+R` |
+| 贴图（最近一张截图） | `Ctrl+Alt+P` |
+| 重复上次区域 | `Ctrl+Alt+L` |
+| 延时 3 秒截图 | `Ctrl+Alt+D` |
+
+覆盖层内：
+
+- `Enter` 进入标注 / 标注模式下保存；`Esc` 取消
+- `Tab` 切换屏幕
+- 方向键移动 1px，`Shift` + 方向键调整大小
+- `Ctrl+Z` / `Ctrl+Shift+Z` 撤销 / 重做
+- `Ctrl+C` 复制、`Ctrl+S` 保存、`Ctrl+P` 贴图
+- 双击选区内部直接贴图
+
+## 命令行
+
+```bash
+shotx                     # 打开控制中心
+shotx --daemon            # 后台常驻（托盘 + 快捷键）
+shotx --capture area      # 选区截图
+shotx --capture screen    # 整屏截图
+shotx --capture window    # 窗口截图（会打开系统窗口选择器）
+shotx --capture last      # 重复上次区域
+shotx --delay-capture     # 延时 3 秒截图
+shotx --record            # 录制选区
+shotx --settings          # 打开设置
+shotx --pin-last          # 把最近一张截图贴到屏幕上
+shotx --diagnose [--json] # 打印能力矩阵
+shotx --selftest          # 无界面自检（不弹窗口、不触发授权）
+shotx --quit              # 退出正在运行的实例
+```
+
+## 文件位置
+
+- 配置：`~/.config/shotx/config.toml`（即时生效，原子写入）
+- 日志：`~/.cache/shotx/shotx.log`（1 MB × 3 轮转）
+- 默认保存目录：`~/Pictures/ShotX`
+- 贴图位置记忆：`~/.cache/shotx/pins/*.json`
+- 开机自启动：`~/.config/autostart/io.github.shotx.ShotX.desktop`
+
+调试时设置 `SHOTX_DEBUG=1` 可以看 portal / GStreamer 的细节。
+
+## Wayland 下的能力边界（不是 bug）
+
+| 现象 | 原因 / 我们的处理 |
+|---|---|
+| 窗口截图会弹出系统的窗口选择器，不是悬停高亮整窗 | Wayland 不向普通应用暴露其他窗口的位置；只有系统选择器能给到窗口 |
+| 贴图窗口由 XWayland 子进程承载 | GNOME Wayland 没有客户端置顶协议；`_NET_WM_STATE_ABOVE` 会被 mutter 采纳 |
+| 录制输出 `.mkv` 而不是 `.mp4` | 本机没有 `h264parse`，无法把 H.264 封装进 MP4；Matroska + H.264/AAC 是可直接播放的替代 |
+| 跨屏不能一次拖选 | 一个 Wayland toplevel 不能跨输出；按屏切换（顶部「屏幕 1 / 2」或 `Tab`） |
+| 第一次截图会弹系统授权 | portal 的安全模型；勾选「记住」后本次登录内一般不再问 |
+| 托盘图标不出现 | 需要启用 GNOME 的 AppIndicators 扩展；设置页有一键启用按钮 |
+| 系统声可能采不到 | portal 不保证提供扬声器监听；开关打开后会尝试 `@DEFAULT_MONITOR@`，失败会退回只录麦克风 |
+
+## 验证状态
+
+- `tests/` 下 95 个单元测试覆盖配置、命名、几何、标注渲染、录制管线、portal 参数、托盘图标、
+  保存/最近/贴图状态等纯逻辑，全部通过。
+- `shotx --selftest` 在本机 10/10 通过（配置、标注、录制管线、portal 参数、GStreamer 元素、
+  剪贴板、portal 版本、X11 授权）。
+- 真机交互（系统授权对话框、快捷键触发、实际录制播放、多屏 125% 观感）尚未由开发者验证，
+  需要按 [docs/verification.md](docs/verification.md) 手动走一遍。
+- 本仓库的开发过程中，曾因反复在自动化会话里拉起 GTK/X11 测试窗口导致一次桌面卡死；
+  因此后续不再自动启动图形界面，并加入了 `SHOTX_SAFE_RENDER=1`、无 XAUTHORITY 直接拒绝启动等保护。
+
+## 安全渲染 / 排障
+
+如果桌面在使用过程中出现卡顿、黑屏、`libEGL`/`Zink` 报错，可以强制软件渲染：
+
+```bash
+SHOTX_SAFE_RENDER=1 shotx
+```
+
+它会设置 `GSK_RENDERER=cairo` 和 `GDK_DEBUG=gl-disable`，绕开 GL/EGL。
+先看 `~/.cache/shotx/shotx.log`，再跑 `shotx --diagnose --json`，这两份信息足够定位大多数问题。
+
+## 开发
+
+```bash
+./dev.sh                 # 从源码运行
+PYTHONPATH=app python3 -m unittest discover -s tests -v
+```
+
+目录：
+
+```
+app/shotx/
+  config.py paths.py geometry.py model.py imageio.py annotate.py
+  portal/            # xdg-desktop-portal 封装（截图 / 录屏 / 快捷键 / 请求）
+  capture.py         # 会话管理 + 取帧
+  overlay/           # 选区覆盖层、标注编辑器、窗口标注、放大镜
+  record.py record_pipeline.py hud_process.py
+  pin_process.py x11.py gnome_shortcuts.py tray.py
+  ui/                # 控制中心 / 设置 / 最近 / 关于 + 样式与图标
+tests/               # 纯逻辑单测，不需要图形界面
+tools/               # 开发辅助（覆盖层预览需要图形界面，默认不要自动跑）
+```
+
+设计稿与预览图保留在 `design.html`、`.png/`，没有改动。
+
+## 打码与隐私
+
+- 打码现在是**不可逆随机块**：每块颜色由随机盐值决定，原图像素完全不参与输出，
+  因此不存在“去像素化/AI 反推”的信号。代价是它看起来像灰阶噪声块，不再像原图。
+- 想要干净、整洁的遮挡，请用工具条里的「遮挡」——100% 不透明实心色块。
+- 遮挡/打码严格按标注顺序合成：后加的遮挡会盖住之前的文字、箭头等内容。
+
+## 已知未完成 / 未验证
+
+- 真机端到端：系统授权、快捷键实际触发、录制文件播放、贴图置顶在重启后的行为。
+- 窗口截图和整屏录制的 HUD 位置在非主屏上的细节。
+- 中文输入法在文字标注里的组合输入（GTK Entry 原生支持，但未实测）。
+- 托盘菜单在 AppIndicators 扩展启用后的实际呈现。

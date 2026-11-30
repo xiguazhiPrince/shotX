@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.cache/
+*.egg-info/
+
+# 设计画布与本地调试的中间产物（不入库）
+.tmp/
+.parts/
+.preview-html/
+.justskill-design-tmp/
+
+# 本地虚拟环境 / 录屏输出
+.venv/
+*.mp4

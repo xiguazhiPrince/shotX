@@ -1,0 +1,897 @@
+/* 定格 ShotX —— 深色 + 琥珀色。数值来自设计稿 tokens。 */
+
+@define-color bg #0a0d12;
+@define-color surface #11151d;
+@define-color surface2 #171c26;
+@define-color surface3 #1f2633;
+@define-color ink #f2f5fa;
+@define-color muted #9aa5b6;
+@define-color faint #84909f;
+@define-color line #222936;
+@define-color line2 #2e3748;
+@define-color accent #f5a524;
+@define-color accent2 #ffbe4d;
+@define-color accent_soft rgba(245, 165, 36, 0.09);
+@define-color accent_soft2 rgba(245, 165, 36, 0.16);
+@define-color accent_ink #1a1204;
+@define-color danger #ff5f57;
+@define-color mint #3ed598;
+@define-color info #5ca8ff;
+
+* {
+  font-family: "Noto Sans", "Noto Sans CJK SC", "Noto Sans CJK", "DejaVu Sans", sans-serif;
+}
+
+window {
+  background-color: @bg;
+  color: @ink;
+  font-size: 13px;
+}
+
+window.csd {
+  border-radius: 14px;
+}
+
+window.maximized, window.fullscreen {
+  border-radius: 0;
+}
+
+label {
+  color: @ink;
+}
+
+label.dim { color: @muted; }
+label.faint { color: @faint; }
+label.micro { font-size: 11px; }
+label.caption { font-size: 12px; }
+label.small { font-size: 12px; }
+label.mono { font-family: "DejaVu Sans Mono", monospace; font-size: 10px; }
+label.title { font-size: 17px; font-weight: 700; }
+label.headline { font-size: 24px; font-weight: 700; }
+label.section { font-size: 13px; font-weight: 600; }
+label.strong { font-weight: 600; }
+label.accent { color: @accent; }
+label.danger { color: @danger; }
+label.mint { color: @mint; }
+
+/* ---------- 结构 ---------- */
+.sidebar {
+  background-color: @surface;
+  border-right: 1px solid @line;
+  padding: 22px 14px;
+}
+
+.content {
+  background-color: @bg;
+}
+
+.card {
+  background-color: @surface;
+  border: 1px solid @line;
+  border-radius: 16px;
+}
+
+.card-soft {
+  background-color: @surface2;
+  border: 1px solid @line;
+  border-radius: 12px;
+}
+
+.action-card {
+  background-color: @surface;
+  border: 1px solid @line;
+  border-radius: 16px;
+}
+
+.action-card:hover {
+  border-color: @line2;
+  background-color: @surface2;
+}
+
+.action-card.accent {
+  background-color: rgba(245, 165, 36, 0.06);
+  border: 1px solid rgba(245, 165, 36, 0.30);
+}
+
+.action-card.accent:hover {
+  background-color: rgba(245, 165, 36, 0.10);
+  border-color: rgba(245, 165, 36, 0.45);
+}
+
+/* ---------- 导航 ---------- */
+button.nav {
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-height: 34px;
+  color: @muted;
+  box-shadow: none;
+}
+
+button.nav:hover {
+  background-color: @surface2;
+  color: @ink;
+}
+
+button.nav.active {
+  background-color: rgba(245, 165, 36, 0.08);
+  color: @accent;
+}
+
+button.nav.active label {
+  color: @accent;
+  font-weight: 600;
+}
+
+button.nav label {
+  color: @muted;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- 按钮 ---------- */
+button {
+  background: @surface2;
+  color: @ink;
+  border: 1px solid @line;
+  border-radius: 9px;
+  padding: 6px 12px;
+  min-height: 26px;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+button:hover {
+  background: @surface3;
+  border-color: @line2;
+}
+
+button:active {
+  background: #262f3e;
+}
+
+button.flat {
+  background: transparent;
+  border: none;
+}
+
+button.flat:hover {
+  background-color: @surface2;
+}
+
+button.accent {
+  background: @accent;
+  color: @accent_ink;
+  border: 1px solid @accent;
+  font-weight: 600;
+}
+
+button.accent:hover {
+  background: @accent2;
+}
+
+button.accent label {
+  color: @accent_ink;
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid @line;
+  color: @muted;
+}
+
+button.ghost:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: @ink;
+  border-color: @line2;
+}
+
+button.ghost:active {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+button.ghost:checked {
+  background-color: @accent_soft2;
+  border-color: rgba(245, 165, 36, 0.45);
+  color: @accent;
+}
+
+button:focus-visible {
+  box-shadow: 0 0 0 1px @accent;
+}
+
+button.danger {
+  background: rgba(255, 95, 87, 0.12);
+  border: 1px solid rgba(255, 95, 87, 0.35);
+  color: @danger;
+}
+
+button.danger:hover {
+  background: rgba(255, 95, 87, 0.20);
+}
+
+button.icon {
+  padding: 5px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+}
+
+button.icon:hover {
+  background-color: @surface2;
+}
+
+button.icon:active {
+  background-color: @surface3;
+}
+
+button.icon:checked {
+  background-color: @accent_soft2;
+}
+
+button.tool {
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 9px;
+  color: @muted;
+}
+
+button.tool:hover {
+  background-color: @surface2;
+  color: @ink;
+}
+
+button.tool:checked, button.tool.active {
+  background-color: @accent_soft2;
+  color: @accent;
+}
+
+button.tool:checked label, button.tool.active label {
+  color: @accent;
+}
+
+button.tool label {
+  font-size: 10px;
+  color: @muted;
+}
+
+button.tool:checked label, button.tool.active label {
+  color: @accent;
+}
+
+/* ---------- 胶囊 / 标签 ---------- */
+.chip {
+  background-color: @surface2;
+  border: 1px solid @line;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.chip.accent {
+  background-color: @accent_soft;
+  border-color: rgba(245, 165, 36, 0.28);
+}
+
+.chip.danger {
+  background-color: rgba(255, 95, 87, 0.10);
+  border-color: rgba(255, 95, 87, 0.30);
+}
+
+.chip.mint {
+  background-color: rgba(62, 213, 152, 0.10);
+  border-color: rgba(62, 213, 152, 0.28);
+}
+
+.keycap {
+  background-color: @surface3;
+  border: 1px solid @line2;
+  border-radius: 5px;
+  padding: 1px 6px;
+  min-height: 18px;
+}
+
+.keycap label {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 10px;
+  color: @muted;
+}
+
+/* ---------- 开关 ---------- */
+switch {
+  background-color: @surface3;
+  border: 1px solid @line2;
+  border-radius: 999px;
+  min-width: 38px;
+  min-height: 22px;
+  padding: 0;
+}
+
+switch slider {
+  background-color: #c9d2df;
+  border-radius: 999px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 1px;
+}
+
+switch:checked {
+  background-color: @accent;
+  border-color: @accent;
+}
+
+switch:checked slider {
+  background-color: #fff7e6;
+}
+
+/* ---------- 分段 ---------- */
+.segmented {
+  background-color: @bg;
+  border: 1px solid @line;
+  border-radius: 7px;
+  padding: 2px;
+}
+
+.segmented button {
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 9px;
+  min-height: 0;
+  color: @faint;
+}
+
+.segmented button label {
+  font-size: 10px;
+  font-weight: 500;
+  color: @faint;
+}
+
+.segmented button:checked {
+  background-color: @surface3;
+  color: @ink;
+  font-weight: 600;
+}
+
+.segmented button:checked label {
+  color: @ink;
+  font-weight: 600;
+}
+
+/* ---------- 输入 ---------- */
+entry {
+  background-color: @surface2;
+  border: 1px solid @line;
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: @ink;
+  min-height: 26px;
+}
+
+entry:focus {
+  border-color: rgba(245, 165, 36, 0.55);
+  box-shadow: 0 0 0 2px rgba(245, 165, 36, 0.12);
+}
+
+/* ---------- 列表 ---------- */
+.list-row {
+  background-color: @surface2;
+  border: 1px solid @line;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.list-row:hover {
+  background-color: @surface3;
+  border-color: @line2;
+}
+
+.thumb {
+  border: 1px solid @line2;
+  border-radius: 6px;
+  background-color: @surface3;
+}
+
+.recent-count {
+  background-color: @surface3;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.recent-count-text {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 9px;
+  font-weight: 500;
+  color: @muted;
+}
+
+.recent-more label {
+  font-size: 11px;
+  font-weight: 500;
+  color: @muted;
+}
+
+.recent-more:hover label {
+  color: @ink;
+}
+
+.recent-name {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: @ink;
+}
+
+.recent-meta {
+  font-size: 10px;
+  color: @faint;
+}
+
+button.recent-action {
+  background: @surface3;
+  border: none;
+  border-radius: 6px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+}
+
+button.recent-action:hover {
+  background: @line2;
+}
+
+/* ---------- 滚动条 ---------- */
+scrollbar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-width: 6px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+scrollbar:hover {
+  opacity: 1;
+}
+
+scrollbar trough {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+scrollbar slider {
+  background-color: rgba(154, 165, 182, 0.45);
+  border-radius: 999px;
+  min-width: 3px;
+  min-height: 28px;
+  margin: 0;
+}
+
+scrollbar slider:hover,
+scrollbar slider:active {
+  background-color: rgba(154, 165, 182, 0.70);
+}
+
+scrollbar.overlay-indicator {
+  background: transparent;
+}
+
+scrollbar.overlay-indicator slider {
+  min-width: 3px;
+}
+
+/* ---------- 覆盖层 / 贴图 ---------- */
+window.overlay {
+  background-color: transparent;
+}
+
+.overlay-dock {
+  background-color: rgba(17, 21, 29, 0.96);
+  border: 1px solid @line2;
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.overlay-topbar {
+  background-color: rgba(17, 21, 29, 0.94);
+  border: 1px solid @line2;
+  border-radius: 12px;
+}
+
+.overlay-chip {
+  background-color: rgba(10, 13, 18, 0.86);
+  border: 1px solid @line2;
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+
+.overlay-topbar button.tab {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 12px;
+  color: @muted;
+}
+
+.overlay-topbar button.tab.active {
+  background-color: @accent;
+  color: @accent_ink;
+  font-weight: 600;
+}
+
+.overlay-topbar button.tab.active label {
+  color: @accent_ink;
+}
+
+window.pin-window {
+  background-color: transparent;
+}
+
+.pin-toolbar {
+  background-color: rgba(17, 21, 29, 0.96);
+  border: 1px solid @line2;
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.pin-title {
+  background-color: rgba(17, 21, 29, 0.92);
+  border: 1px solid @line2;
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+
+.pin-toolbar button.active {
+  background-color: rgba(245, 165, 36, 0.15);
+}
+
+.pin-toolbar button.icon:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.pin-zoom {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 9px;
+  color: #cfd8e6;
+  padding: 0 6px;
+}
+
+tooltip {
+  background-color: @surface3;
+  color: @ink;
+  border: 1px solid @line2;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+tooltip label {
+  color: @ink;
+  font-size: 11px;
+}
+
+popover {
+  background-color: @surface2;
+  border: 1px solid @line2;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+popover modelbutton {
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+popover modelbutton:hover {
+  background: @surface3;
+}
+
+window.window-editor {
+  background-color: @bg;
+}
+
+.window-editor-root {
+  padding: 0;
+}
+
+.window-editor-header {
+  background-color: @surface;
+  border: 1px solid @line;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.capture-frame {
+  background-color: @surface2;
+  border: 1px solid @line2;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.capture-stage {
+  background-color: @surface3;
+  border-radius: 10px;
+}
+
+.toast {
+  background-color: rgba(23, 28, 38, 0.98);
+  border: 1px solid @line2;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  padding: 10px 14px;
+}
+
+.toast label {
+  font-size: 12px;
+}
+
+separator {
+  background-color: @line;
+  min-height: 1px;
+}
+
+/* 键盘焦点不要出现刺眼的方框 */
+*:focus {
+  outline: none;
+}
+
+entry:focus, button:focus {
+  outline: none;
+}
+
+.divider {
+  background-color: #222936;
+  min-height: 1px;
+}
+
+.titlebar {
+  background: transparent;
+  min-height: 26px;
+}
+
+.titlebar windowcontrols button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 2px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  color: #84909f;
+}
+
+.titlebar windowcontrols button:hover {
+  background-color: #1f2633;
+  color: #f2f5fa;
+}
+
+windowcontrols button.close:hover {
+  background-color: #ff5f57;
+  color: #1a1204;
+}
+
+
+.icon-tile {
+  background-color: rgba(245, 165, 36, 0.14);
+  border-radius: 12px;
+}
+
+.icon-tile.accent {
+  background-color: #f5a524;
+}
+
+.icon-tile.danger {
+  background-color: rgba(255, 95, 87, 0.14);
+}
+
+.icon-tile.info {
+  background-color: rgba(92, 168, 255, 0.14);
+}
+
+.path-field {
+  background-color: #0d1118;
+  border: 1px solid #222936;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.hint-box {
+  background-color: rgba(62, 213, 152, 0.07);
+  border: 1px solid rgba(62, 213, 152, 0.18);
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+
+.status-dot {
+  border-radius: 999px;
+  min-width: 6px;
+  min-height: 6px;
+  background-color: #3ed598;
+}
+
+.status-dot.mint { background-color: #3ed598; }
+.status-dot.danger { background-color: #ff5f57; }
+.status-dot.muted { background-color: #84909f; }
+
+scale trough {
+  background-color: #1f2633;
+  border-radius: 999px;
+  min-height: 4px;
+}
+
+scale highlight {
+  background-color: #f5a524;
+  border-radius: 999px;
+}
+
+scale slider {
+  background-color: #f2f5fa;
+  border-radius: 999px;
+  min-width: 14px;
+  min-height: 14px;
+  margin: -5px 0;
+}
+
+checkbutton check {
+  border-radius: 5px;
+}
+
+checkbutton check:checked {
+  background-color: #f5a524;
+  border-color: #f5a524;
+}
+
+.color-block-1, .color-block-2, .color-block-3, .color-block-4, .color-block-5, .color-block-6 {
+  min-width: 0;
+}
+
+.color-selected {
+  box-shadow: 0 0 0 2px #f2f5fa, 0 0 0 4px rgba(245, 165, 36, 0.6);
+}
+
+.overlay-palette {
+  background-color: rgba(17, 21, 29, 0.96);
+  border: 1px solid #2e3748;
+  border-radius: 10px;
+  padding: 5px 9px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.topbar-sep {
+  background-color: #2e3748;
+}
+
+.stroke-sample {
+  background-color: #9aa5b6;
+  border-radius: 999px;
+}
+
+button.tool.active .stroke-sample {
+  background-color: #f5a524;
+}
+
+.annotation-entry {
+  background-color: rgba(10, 13, 18, 0.92);
+  border: 1px solid #f5a524;
+  border-radius: 6px;
+  color: #f2f5fa;
+  min-height: 28px;
+  padding: 4px 8px;
+}
+
+#overlay-root {
+  background-color: transparent;
+}
+
+.rec-dot {
+  background-color: #ff5f57;
+  border-radius: 999px;
+  min-width: 8px;
+  min-height: 8px;
+}
+
+.timer {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f2f5fa;
+}
+
+.mic-bar {
+  background-color: #2e3748;
+  border-radius: 2px;
+  min-width: 3px;
+}
+
+.mic-bar.active {
+  background-color: #3ed598;
+}
+
+.countdown {
+  background-color: rgba(17, 21, 29, 0.98);
+  border: 1px solid #2e3748;
+  border-radius: 16px;
+}
+
+.countdown-number {
+  font-size: 64px;
+  font-weight: 700;
+  color: #f5a524;
+}
+
+/* 导航必须最后声明：覆盖全局 button 的背景/边框 */
+button.nav {
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-height: 34px;
+  color: @muted;
+  box-shadow: none;
+}
+
+button.nav:hover {
+  background-color: @surface2;
+  color: @ink;
+}
+
+button.nav.active {
+  background-color: rgba(245, 165, 36, 0.08);
+  color: @accent;
+}
+
+button.nav.active label {
+  color: @accent;
+  font-weight: 600;
+}
+
+button.nav label {
+  color: @muted;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+
+/* 导航行现在是无按钮主题的 Gtk.Box */
+.nav {
+  background: transparent;
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-height: 34px;
+  color: @muted;
+}
+
+.nav:hover {
+  background-color: @surface2;
+  color: @ink;
+}
+
+.nav.active {
+  background-color: rgba(245, 165, 36, 0.08);
+  color: @accent;
+}
+
+.nav.active label {
+  color: @accent;
+  font-weight: 600;
+}
+
+.nav label {
+  color: @muted;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+
+/* 设置页二级导航 */
+.settings-side {
+  background-color: @surface;
+  border-right: 1px solid @line;
+  padding: 22px 14px;
+}

@@ -1,0 +1,485 @@
+/* 明亮主题：只作用于控制中心窗口，截图覆盖层/贴图/HUD 不受影响。 */
+/* 颜色来自 design-light.html 的 tokens。 */
+
+window.control-center {
+  background-color: #f2f4f8;
+  color: #161b23;
+}
+
+window.control-center .sidebar {
+  background-color: #ffffff;
+  border-right: 1px solid #e4e7ed;
+}
+
+window.control-center .content {
+  background-color: #f2f4f8;
+}
+
+window.control-center label {
+  color: #161b23;
+}
+
+window.control-center label.dim { color: #4f5a68; }
+window.control-center label.faint { color: #616c7b; }
+window.control-center label.accent { color: #8f5600; }
+window.control-center label.danger { color: #e5484d; }
+window.control-center label.mint { color: #149a5f; }
+
+window.control-center .card {
+  background-color: #ffffff;
+  border: 1px solid #e4e7ed;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 20px rgba(16, 24, 40, 0.04);
+}
+
+window.control-center .card-soft {
+  background-color: #f6f8fb;
+  border: 1px solid #e4e7ed;
+}
+
+window.control-center .action-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e7ed;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 20px rgba(16, 24, 40, 0.04);
+}
+
+window.control-center .action-card:hover {
+  background-color: #f6f8fb;
+  border-color: #d5dbe4;
+}
+
+window.control-center .action-card.accent {
+  background-color: rgba(245, 165, 36, 0.07);
+  border-color: rgba(245, 165, 36, 0.38);
+}
+
+window.control-center .action-card.accent:hover {
+  background-color: rgba(245, 165, 36, 0.11);
+}
+
+/* 导航：必须是平铺行，不能继承全局 button 的灰底和边框 */
+window.control-center button.nav {
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-height: 34px;
+  box-shadow: none;
+  color: #4f5a68;
+}
+
+window.control-center button.nav:hover {
+  background-color: #f6f8fb;
+  color: #161b23;
+}
+
+window.control-center button.nav.active {
+  background-color: rgba(245, 165, 36, 0.12);
+  color: #8f5600;
+}
+
+window.control-center button.nav.active label {
+  color: #8f5600;
+}
+
+window.control-center button.nav label {
+  color: #4f5a68;
+}
+
+/* 按钮 */
+window.control-center button {
+  background: #f6f8fb;
+  color: #161b23;
+  border: 1px solid #e4e7ed;
+}
+
+window.control-center button:hover {
+  background: #eceff4;
+  border-color: #d5dbe4;
+}
+
+window.control-center button:active {
+  background: #e2e7ef;
+}
+
+window.control-center button.flat {
+  background: transparent;
+}
+
+window.control-center button.flat:hover {
+  background-color: #f6f8fb;
+}
+
+window.control-center button.accent {
+  background: #f5a524;
+  color: #1a1204;
+  border-color: #f5a524;
+}
+
+window.control-center button.accent:hover {
+  background: #ffbe4d;
+}
+
+window.control-center button.accent label {
+  color: #1a1204;
+}
+
+window.control-center button.ghost {
+  background: transparent;
+  border-color: #e4e7ed;
+  color: #4f5a68;
+}
+
+window.control-center button.ghost:hover {
+  background-color: #f6f8fb;
+  color: #161b23;
+  border-color: #d5dbe4;
+}
+
+window.control-center button.ghost:active {
+  background-color: #eceff4;
+}
+
+window.control-center button.ghost:checked {
+  background-color: rgba(245, 165, 36, 0.14);
+  border-color: rgba(245, 165, 36, 0.45);
+  color: #8f5600;
+}
+
+window.control-center button.danger {
+  background: rgba(229, 72, 77, 0.10);
+  border-color: rgba(229, 72, 77, 0.30);
+  color: #e5484d;
+}
+
+window.control-center button.danger:hover {
+  background: rgba(229, 72, 77, 0.18);
+}
+
+window.control-center button.icon:hover {
+  background-color: #f6f8fb;
+}
+
+window.control-center button.icon:active {
+  background-color: #eceff4;
+}
+
+window.control-center button.icon:checked {
+  background-color: rgba(245, 165, 36, 0.16);
+}
+
+/* 标签 / 胶囊 */
+window.control-center .chip {
+  background-color: #f6f8fb;
+  border: 1px solid #e4e7ed;
+}
+
+window.control-center .chip.accent {
+  background-color: rgba(245, 165, 36, 0.12);
+  border-color: rgba(245, 165, 36, 0.30);
+}
+
+window.control-center .chip.accent label {
+  color: #8f5600;
+}
+
+window.control-center .keycap {
+  background-color: #eceff4;
+  border: 1px solid #d5dbe4;
+}
+
+window.control-center .keycap label {
+  color: #4f5a68;
+}
+
+/* 开关 */
+window.control-center switch {
+  background-color: #d5dbe4;
+  border: 1px solid #d5dbe4;
+}
+
+window.control-center switch slider {
+  background-color: #ffffff;
+}
+
+window.control-center switch:checked {
+  background-color: #f5a524;
+  border-color: #f5a524;
+}
+
+window.control-center switch:checked slider {
+  background-color: #fff7e6;
+}
+
+/* 分段 */
+window.control-center .segmented {
+  background-color: #f2f4f8;
+  border: 1px solid #e4e7ed;
+  border-radius: 7px;
+  padding: 2px;
+}
+
+window.control-center .segmented button {
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 9px;
+  min-height: 0;
+  color: #616c7b;
+}
+
+window.control-center .segmented button label {
+  font-size: 10px;
+  font-weight: 500;
+  color: #616c7b;
+}
+
+window.control-center .segmented button:checked {
+  background-color: #eceff4;
+  color: #161b23;
+}
+
+window.control-center .segmented button:checked label {
+  color: #161b23;
+  font-weight: 600;
+}
+
+/* 输入 */
+window.control-center entry {
+  background-color: #ffffff;
+  border: 1px solid #e4e7ed;
+  color: #161b23;
+}
+
+window.control-center entry:focus {
+  border-color: rgba(245, 165, 36, 0.65);
+  box-shadow: 0 0 0 2px rgba(245, 165, 36, 0.14);
+}
+
+window.control-center .path-field {
+  background-color: #ffffff;
+  border: 1px solid #e4e7ed;
+}
+
+/* 列表 */
+window.control-center .list-row {
+  background-color: #f6f8fb;
+  border: 1px solid #e4e7ed;
+}
+
+window.control-center .list-row:hover {
+  background-color: #eceff4;
+  border-color: #d5dbe4;
+}
+
+window.control-center .thumb {
+  background-color: #eceff4;
+}
+
+/* 分隔线 */
+window.control-center .divider {
+  background-color: #e4e7ed;
+}
+
+window.control-center separator {
+  background-color: #e4e7ed;
+}
+
+/* 滚动条 */
+window.control-center scrollbar slider {
+  background-color: rgba(79, 90, 104, 0.20);
+}
+
+window.control-center scrollbar:hover slider,
+window.control-center scrollbar slider:hover {
+  background-color: rgba(79, 90, 104, 0.50);
+}
+
+/* 开关/复选 */
+window.control-center checkbutton check {
+  background-color: #ffffff;
+  border: 1px solid #d5dbe4;
+}
+
+window.control-center checkbutton check:checked {
+  background-color: #f5a524;
+  border-color: #f5a524;
+}
+
+/* 滑块 */
+window.control-center scale trough {
+  background-color: #e4e7ed;
+}
+
+window.control-center scale highlight {
+  background-color: #f5a524;
+}
+
+window.control-center scale slider {
+  background-color: #ffffff;
+  border: 1px solid #d5dbe4;
+}
+
+/* 标题栏 */
+window.control-center .titlebar windowcontrols button {
+  color: #616c7b;
+}
+
+window.control-center .titlebar windowcontrols button:hover {
+  background-color: #eceff4;
+  color: #161b23;
+}
+
+window.control-center windowcontrols button.close:hover {
+  background-color: #e5484d;
+  color: #ffffff;
+}
+
+/* 色板选中环 */
+window.control-center .color-selected {
+  box-shadow: 0 0 0 2px #161b23, 0 0 0 4px rgba(245, 165, 36, 0.65);
+}
+
+/* 轻提示保持深色以形成对比，但文字要浅色 */
+window.control-center .toast {
+  background-color: rgba(23, 28, 38, 0.98);
+  border-color: #2e3748;
+}
+
+window.control-center .toast label {
+  color: #f2f5fa;
+}
+
+/* 状态点保持语义色 */
+window.control-center .hint-box {
+  background-color: rgba(20, 154, 95, 0.08);
+  border-color: rgba(20, 154, 95, 0.20);
+}
+
+
+/* 最近保存列表 */
+window.control-center .recent-count {
+  background-color: #eceff4;
+}
+
+window.control-center .recent-count-text {
+  color: #4f5a68;
+}
+
+window.control-center .recent-more label {
+  color: #4f5a68;
+}
+
+window.control-center .recent-more:hover label {
+  color: #161b23;
+}
+
+window.control-center .recent-name {
+  color: #161b23;
+}
+
+window.control-center .recent-meta {
+  color: #616c7b;
+}
+
+window.control-center .thumb {
+  border-color: #d5dbe4;
+}
+
+window.control-center button.recent-action {
+  background: #eceff4;
+  border: none;
+}
+
+window.control-center button.recent-action:hover {
+  background: #e2e7ef;
+}
+
+/* 导航最后再声明一次，压住全局 button */
+window.control-center button.nav {
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-height: 34px;
+  box-shadow: none;
+  color: #4f5a68;
+}
+
+window.control-center button.nav:hover {
+  background-color: #f6f8fb;
+  color: #161b23;
+}
+
+window.control-center button.nav.active {
+  background-color: rgba(245, 165, 36, 0.12);
+  color: #8f5600;
+}
+
+window.control-center button.nav.active label {
+  color: #8f5600;
+}
+
+window.control-center button.nav label {
+  color: #4f5a68;
+}
+
+/* 分段控件最后再压一次全局 button */
+window.control-center .segmented button {
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 9px;
+  min-height: 0;
+}
+
+window.control-center .segmented button:checked {
+  background-color: #eceff4;
+  color: #161b23;
+}
+
+
+/* 导航行（Gtk.Box） */
+window.control-center .nav {
+  background: transparent;
+  color: #4f5a68;
+}
+
+window.control-center .nav:hover {
+  background-color: #f6f8fb;
+  color: #161b23;
+}
+
+window.control-center .nav.active {
+  background-color: rgba(245, 165, 36, 0.12);
+  color: #8f5600;
+}
+
+window.control-center .nav.active label {
+  color: #8f5600;
+}
+
+window.control-center .nav label {
+  color: #4f5a68;
+}
+
+
+/* tooltip 是独立窗口，无法用 window.control-center 作用域，单独给浅色 */
+tooltip {
+  background-color: #ffffff;
+  color: #161b23;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.12);
+}
+
+tooltip label {
+  color: #161b23;
+  font-size: 11px;
+}
+
+
+/* 设置页二级导航 */
+window.control-center .settings-side {
+  background-color: #ffffff;
+  border-right: 1px solid #e4e7ed;
+}

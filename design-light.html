@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>定格 ShotX · 明亮模式</title>
+  <meta name="design-schema" content="3.0">
+  <style>*,*::before,*::after{box-sizing:border-box}
+*{margin:0}
+img{display:block}
+svg:not([data-fill]) > :not([fill]):not([stroke]){fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root{ --color-bg:#f2f4f8; --color-surface:#ffffff; --color-surface-2:#f6f8fb; --color-surface-3:#eceff4; --color-ink:#161b23; --color-muted:#4f5a68; --color-faint:#616c7b; --color-line:#e4e7ed; --color-line-2:#d5dbe4; --color-accent:#f5a524; --color-accent-2:#ffbe4d; --color-accent-soft:#f5a5241f; --color-accent-line:#f5a52459; --color-accent-ink:#1a1204; --color-accent-text:#8f5600; --color-danger:#e5484d; --color-danger-soft:#e5484d1a; --color-mint:#149a5f; --color-info:#2f6fed; --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px; --space-xl:32px; --space-2xl:48px; --radius-xs:6px; --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-xl:20px; --radius-full:9999px; --size-micro:10px; --size-caption:11px; --size-label:12px; --size-body:13px; --size-md:14px; --size-title:17px; --size-headline:24px; --size-display:34px; --font-body:Inter, 'Noto Sans SC', system-ui, sans-serif; --font-mono:'JetBrains Mono', 'Noto Sans Mono', monospace; --shadow-card:0 1px 2px #1018280f, 0 8px 20px #1018280f; --shadow-pop:0 24px 64px #10182824; --shadow-float:0 8px 20px #10182814; --border-hairline:1px solid #e4e7ed; --border-strong:1px solid #d5dbe4 }</style>
+  <style>section[data-type="page"]{ margin:0 0 24px }</style>
+</head>
+<body>
+<section data-id="home" data-type="page" data-canvas="0,0" data-name="01 控制中心" style="width:1180px;height:760px;overflow:hidden">
+    <div data-id="home__root" data-type="frame" style="display:flex;flex-direction:row;width:100%;height:100%;background-color:var(--color-bg);font-family:var(--font-body);color:var(--color-ink)">
+      <div data-id="home__side" data-type="frame" style="display:flex;flex-direction:column;gap:20px;padding:22px 14px;width:224px;height:100%;flex-shrink:0;background-color:var(--color-surface);border-width:0 1px 0 0;border-style:solid;border-color:var(--color-line)">
+        <div data-id="home__brand" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:0 4px">
+          <div data-id="home__logo" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;background-color:var(--color-accent);border-radius:11px;box-shadow:0 6px 18px #f5a52433">
+            <svg data-id="home__logo-icon" data-type="icon" data-icon="focus" data-icon-library="lucide" viewBox="0 0 24 24" style="width:19px;height:19px;color:var(--color-accent-ink)"><circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>
+          </div>
+          <div data-id="home__brand-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <p data-id="home__brand-name" data-type="text" style="font-size:15px;font-weight:700;letter-spacing:0.02em;color:var(--color-ink)">定格</p>
+            <p data-id="home__brand-ver" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">ShotX 0.9.0</p>
+          </div>
+        </div>
+        <div data-id="home__nav" data-type="frame" style="display:flex;flex-direction:column;gap:2px">
+          <div data-id="home__nav-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;background-color:#f5a5241f;border-radius:9px">
+            <svg data-id="home__nav-1-icon" data-type="icon" data-icon="house" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-accent-text)"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+            <p data-id="home__nav-1-label" data-type="text" style="font-size:12px;font-weight:600;color:var(--color-accent-text)">控制中心</p>
+          </div>
+          <div data-id="home__nav-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="home__nav-2-icon" data-type="icon" data-icon="history" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg>
+            <p data-id="home__nav-2-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">最近保存</p>
+          </div>
+          <div data-id="home__nav-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="home__nav-3-icon" data-type="icon" data-icon="settings-2" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></svg>
+            <p data-id="home__nav-3-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">设置</p>
+          </div>
+          <div data-id="home__nav-4" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="home__nav-4-icon" data-type="icon" data-icon="info" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+            <p data-id="home__nav-4-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">关于与更新</p>
+          </div>
+        </div>
+        <div data-id="home__nav-gap" data-type="frame" style="flex:1 1 auto"></div>
+        <div data-id="home__status" data-type="frame" style="display:flex;flex-direction:column;gap:6px;padding:11px 12px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+          <div data-id="home__status-row" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px">
+            <div data-id="home__status-dot" data-type="shape" data-kind="ellipse" style="width:6px;height:6px;flex-shrink:0;background-color:var(--color-mint);border-radius:50%"></div>
+            <p data-id="home__status-text" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">服务运行中 · 托盘常驻</p>
+          </div>
+          <p data-id="home__status-env" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">wayland · pipewire</p>
+        </div>
+      </div>
+      <div data-id="home__main" data-type="frame" style="display:flex;flex-direction:column;gap:18px;padding:24px 28px;min-width:0;flex:1 1 0%">
+        <div data-id="home__header" data-type="frame" style="display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:16px;flex-shrink:0">
+          <div data-id="home__header-text" data-type="frame" style="display:flex;flex-direction:column;gap:5px;min-width:0">
+            <p data-id="home__title" data-type="text" style="font-size:24px;font-weight:700;letter-spacing:0.01em;color:var(--color-ink)">控制中心</p>
+            <p data-id="home__subtitle" data-type="text" style="font-size:12px;line-height:1.5;color:var(--color-muted)">按 Ctrl + Alt + A 随时截图 · 截图完成后自动进剪贴板</p>
+          </div>
+          <div data-id="home__header-right" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:8px;flex-shrink:0">
+            <div data-id="home__chip-clip" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px;padding:5px 10px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:9999px">
+              <div data-id="home__chip-clip-dot" data-type="shape" data-kind="ellipse" style="width:5px;height:5px;background-color:var(--color-mint);border-radius:50%"></div>
+              <p data-id="home__chip-clip-text" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">剪贴板已就绪</p>
+            </div>
+            <div data-id="home__chip-screens" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px;padding:5px 10px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:9999px">
+              <svg data-id="home__chip-screens-icon" data-type="icon" data-icon="signal" data-icon-library="lucide" viewBox="0 0 24 24" style="width:12px;height:12px;color:var(--color-muted)"><path d="M2 20h.01" /><path d="M7 20v-4" /><path d="M12 20v-8" /><path d="M17 20V8" /><path d="M22 4v16" /></svg>
+              <p data-id="home__chip-screens-text" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">2 台屏幕</p>
+            </div>
+            <div data-id="home__settings-btn" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:30px;height:30px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:8px">
+              <svg data-id="home__settings-btn-icon" data-type="icon" data-icon="settings" data-icon-library="lucide" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--color-muted)"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
+            </div>
+          </div>
+        </div>
+        <div data-id="home__actions" data-type="frame" style="display:flex;flex-direction:row;gap:14px;height:172px;flex-shrink:0">
+          <div data-id="home__act-shot" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:16px;flex:1 1 0%;background-color:#fff8ec;border:1px solid #f5a52466;border-radius:16px;box-shadow:0 10px 28px #f5a5241f">
+            <div data-id="home__act-shot-top" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+              <div data-id="home__act-shot-icon" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:40px;height:40px;background-color:var(--color-accent);border-radius:12px;box-shadow:0 6px 16px #f5a52433">
+                <svg data-id="home__act-shot-glyph" data-type="icon" data-icon="focus" data-icon-library="lucide" viewBox="0 0 24 24" style="width:20px;height:20px;color:var(--color-accent-ink)"><circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>
+              </div>
+              <svg data-id="home__act-shot-arrow" data-type="icon" data-icon="arrow-right" data-icon-library="lucide" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--color-accent-text)"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </div>
+            <div data-id="home__act-shot-text" data-type="frame" style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto">
+              <p data-id="home__act-shot-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">截图</p>
+              <p data-id="home__act-shot-desc" data-type="text" style="font-size:11px;line-height:1.55;color:#6b5830">选区、窗口、整屏 · 标注后复制、保存或贴到屏幕上</p>
+            </div>
+            <div data-id="home__act-shot-keys" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:4px">
+              <p data-id="home__act-shot-key-1" data-type="text" style="padding:3px 6px;background-color:#f5a5241f;border:1px solid #f5a52440;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:var(--color-accent-text)">Ctrl</p>
+              <p data-id="home__act-shot-key-2" data-type="text" style="padding:3px 6px;background-color:#f5a5241f;border:1px solid #f5a52440;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:var(--color-accent-text)">Alt</p>
+              <p data-id="home__act-shot-key-3" data-type="text" style="padding:3px 6px;background-color:#f5a5241f;border:1px solid #f5a52440;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:var(--color-accent-text)">A</p>
+            </div>
+          </div>
+          <div data-id="home__act-rec" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:16px;flex:1 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:16px">
+            <div data-id="home__act-rec-top" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+              <div data-id="home__act-rec-icon" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:40px;height:40px;background-color:#e5484d1a;border-radius:12px">
+                <svg data-id="home__act-rec-glyph" data-type="icon" data-icon="activity" data-icon-library="lucide" viewBox="0 0 24 24" style="width:20px;height:20px;color:var(--color-danger)"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg>
+              </div>
+              <svg data-id="home__act-rec-arrow" data-type="icon" data-icon="arrow-right" data-icon-library="lucide" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--color-faint)"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </div>
+            <div data-id="home__act-rec-text" data-type="frame" style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto">
+              <p data-id="home__act-rec-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">录制</p>
+              <p data-id="home__act-rec-desc" data-type="text" style="font-size:11px;line-height:1.55;color:var(--color-muted)">选区或整屏录制 · 麦克风、系统声与光标可开关</p>
+            </div>
+            <div data-id="home__act-rec-keys" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:4px">
+              <p data-id="home__act-rec-key-1" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">Ctrl</p>
+              <p data-id="home__act-rec-key-2" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">Alt</p>
+              <p data-id="home__act-rec-key-3" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">R</p>
+            </div>
+          </div>
+          <div data-id="home__act-pin" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:16px;flex:1 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:16px">
+            <div data-id="home__act-pin-top" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+              <div data-id="home__act-pin-icon" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:40px;height:40px;background-color:#2f6fed1a;border-radius:12px">
+                <svg data-id="home__act-pin-glyph" data-type="icon" data-icon="map-pin" data-icon-library="lucide" viewBox="0 0 24 24" style="width:20px;height:20px;color:var(--color-info)"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+              </div>
+              <svg data-id="home__act-pin-arrow" data-type="icon" data-icon="arrow-right" data-icon-library="lucide" viewBox="0 0 24 24" style="width:15px;height:15px;color:var(--color-faint)"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </div>
+            <div data-id="home__act-pin-text" data-type="frame" style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto">
+              <p data-id="home__act-pin-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">贴图</p>
+              <p data-id="home__act-pin-desc" data-type="text" style="font-size:11px;line-height:1.55;color:var(--color-muted)">把截图钉在屏幕最上层，可拖动、缩放、调透明度</p>
+            </div>
+            <div data-id="home__act-pin-keys" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:4px">
+              <p data-id="home__act-pin-key-1" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">Ctrl</p>
+              <p data-id="home__act-pin-key-2" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">Alt</p>
+              <p data-id="home__act-pin-key-3" data-type="text" style="padding:3px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.2;color:#46535f">P</p>
+            </div>
+          </div>
+        </div>
+        <div data-id="home__body" data-type="frame" style="display:flex;flex-direction:row;gap:14px;min-height:0;flex:1 1 0%">
+          <div data-id="home__recent" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:16px;min-width:0;flex:1.5 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:16px">
+            <div data-id="home__recent-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0">
+              <div data-id="home__recent-head-left" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:7px">
+                <p data-id="home__recent-title" data-type="text" style="font-size:13px;font-weight:600;color:var(--color-ink)">最近保存</p>
+                <p data-id="home__recent-count" data-type="text" style="padding:1px 6px;background-color:var(--color-surface-3);border-radius:9999px;font-family:var(--font-mono);font-size:9px;font-weight:500;line-height:1.5;color:var(--color-muted)">3</p>
+              </div>
+              <div data-id="home__recent-more" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:3px">
+                <p data-id="home__recent-more-text" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-muted)">打开文件夹</p>
+                <svg data-id="home__recent-more-icon" data-type="icon" data-icon="chevron-right" data-icon-library="lucide" viewBox="0 0 24 24" style="width:12px;height:12px;color:var(--color-muted)"><path d="m9 18 6-6-6-6" /></svg>
+              </div>
+            </div>
+            <div data-id="home__recent-list" data-type="frame" style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto">
+              <div data-id="home__recent-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 10px;flex:1 1 0%;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+                <div data-id="home__recent-1-thumb" data-type="frame" style="position:relative;width:92px;height:54px;flex-shrink:0;border:1px solid #d5dbe4;border-radius:6px;overflow:hidden;background-image:linear-gradient(135deg, #c9ddf3, #ded1ef)">
+                  <div data-id="home__recent-1-bar" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:6px;width:32px;height:3px;background-color:#1f2a3a4d;border-radius:9999px"></div>
+                  <div data-id="home__recent-1-line-1" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:14px;width:58px;height:3px;background-color:#1f2a3a29;border-radius:9999px"></div>
+                  <div data-id="home__recent-1-line-2" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:21px;width:44px;height:3px;background-color:#1f2a3a29;border-radius:9999px"></div>
+                  <div data-id="home__recent-1-block" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:30px;width:80px;height:18px;background-color:#f5a52440;border-radius:3px"></div>
+                </div>
+                <div data-id="home__recent-1-text" data-type="frame" style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto">
+                  <p data-id="home__recent-1-name" data-type="text" style="overflow:hidden;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--color-ink);white-space:nowrap">ShotX_2026-11-30_10-47-33.png</p>
+                  <p data-id="home__recent-1-meta" data-type="text" style="overflow:hidden;font-size:10px;color:var(--color-faint);white-space:nowrap">今天 10:47 · 1440 × 900 · 1.2 MB</p>
+                </div>
+                <div data-id="home__recent-1-actions" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0">
+                  <div data-id="home__recent-1-copy" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-1-copy-icon" data-type="icon" data-icon="clipboard-check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><rect height="4" rx="1" ry="1" width="8" x="8" y="2" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>
+                  </div>
+                  <div data-id="home__recent-1-pin" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-1-pin-icon" data-type="icon" data-icon="map-pin" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                  </div>
+                </div>
+              </div>
+              <div data-id="home__recent-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 10px;flex:1 1 0%;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+                <div data-id="home__recent-2-thumb" data-type="frame" style="position:relative;width:92px;height:54px;flex-shrink:0;border:1px solid #d5dbe4;border-radius:6px;overflow:hidden;background-image:linear-gradient(135deg, #c5e4d3, #cdddf1)">
+                  <div data-id="home__recent-2-bar" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:6px;width:26px;height:3px;background-color:#1f2a3a4d;border-radius:9999px"></div>
+                  <div data-id="home__recent-2-line-1" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:16px;width:66px;height:3px;background-color:#149a5f59;border-radius:9999px"></div>
+                  <div data-id="home__recent-2-line-2" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:24px;width:50px;height:3px;background-color:#1f2a3a29;border-radius:9999px"></div>
+                  <div data-id="home__recent-2-line-3" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:32px;width:70px;height:3px;background-color:#1f2a3a1f;border-radius:9999px"></div>
+                </div>
+                <div data-id="home__recent-2-text" data-type="frame" style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto">
+                  <p data-id="home__recent-2-name" data-type="text" style="overflow:hidden;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--color-ink);white-space:nowrap">ShotX_2026-11-30_09-12-08.png</p>
+                  <p data-id="home__recent-2-meta" data-type="text" style="overflow:hidden;font-size:10px;color:var(--color-faint);white-space:nowrap">今天 09:12 · 1280 × 720 · 860 KB</p>
+                </div>
+                <div data-id="home__recent-2-actions" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0">
+                  <div data-id="home__recent-2-copy" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-2-copy-icon" data-type="icon" data-icon="clipboard-check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><rect height="4" rx="1" ry="1" width="8" x="8" y="2" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>
+                  </div>
+                  <div data-id="home__recent-2-pin" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-2-pin-icon" data-type="icon" data-icon="map-pin" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                  </div>
+                </div>
+              </div>
+              <div data-id="home__recent-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 10px;flex:1 1 0%;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+                <div data-id="home__recent-3-thumb" data-type="frame" style="position:relative;width:92px;height:54px;flex-shrink:0;border:1px solid #d5dbe4;border-radius:6px;overflow:hidden;background-image:linear-gradient(135deg, #efd4c9, #d4ddf0)">
+                  <div data-id="home__recent-3-bar" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:6px;width:30px;height:3px;background-color:#1f2a3a4d;border-radius:9999px"></div>
+                  <div data-id="home__recent-3-line-1" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:16px;width:52px;height:3px;background-color:#1f2a3a29;border-radius:9999px"></div>
+                  <div data-id="home__recent-3-line-2" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:24px;width:72px;height:3px;background-color:#e5484d4d;border-radius:9999px"></div>
+                  <div data-id="home__recent-3-line-3" data-type="shape" data-kind="rect" style="position:absolute;left:6px;top:32px;width:40px;height:3px;background-color:#1f2a3a1f;border-radius:9999px"></div>
+                </div>
+                <div data-id="home__recent-3-text" data-type="frame" style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 auto">
+                  <p data-id="home__recent-3-name" data-type="text" style="overflow:hidden;font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--color-ink);white-space:nowrap">ShotX_2026-11-29_18-33-51.png</p>
+                  <p data-id="home__recent-3-meta" data-type="text" style="overflow:hidden;font-size:10px;color:var(--color-faint);white-space:nowrap">昨天 18:33 · 2560 × 1440 · 3.4 MB</p>
+                </div>
+                <div data-id="home__recent-3-actions" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0">
+                  <div data-id="home__recent-3-copy" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-3-copy-icon" data-type="icon" data-icon="clipboard-check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><rect height="4" rx="1" ry="1" width="8" x="8" y="2" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>
+                  </div>
+                  <div data-id="home__recent-3-pin" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:26px;height:26px;background-color:var(--color-surface-3);border-radius:6px">
+                    <svg data-id="home__recent-3-pin-icon" data-type="icon" data-icon="map-pin" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-muted)"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div data-id="home__right" data-type="frame" style="display:flex;flex-direction:column;gap:14px;min-width:0;flex:1 1 0%">
+            <div data-id="home__save-card" data-type="frame" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;flex:1 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:16px">
+              <div data-id="home__save-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <p data-id="home__save-title" data-type="text" style="font-size:13px;font-weight:600;color:var(--color-ink)">保存位置</p>
+                <p data-id="home__save-change" data-type="text" style="padding:2px 7px;background-color:var(--color-surface-3);border-radius:5px;font-size:10px;font-weight:500;line-height:1.5;color:var(--color-muted)">更改</p>
+              </div>
+              <div data-id="home__save-path" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:7px;padding:8px 10px;background-color:var(--color-bg);border:var(--border-hairline);border-radius:8px">
+                <svg data-id="home__save-path-icon" data-type="icon" data-icon="file-text" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;flex-shrink:0;color:var(--color-faint)"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>
+                <p data-id="home__save-path-text" data-type="text" style="overflow:hidden;font-family:var(--font-mono);font-size:10px;color:#46535f;white-space:nowrap">~/Pictures/ShotX</p>
+              </div>
+              <div data-id="home__save-formats" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px">
+                <p data-id="home__save-formats-label" data-type="text" style="font-size:11px;color:var(--color-muted)">格式</p>
+                <div data-id="home__save-formats-seg" data-type="frame" style="display:flex;flex-direction:row;gap:2px;padding:2px;background-color:var(--color-bg);border:var(--border-hairline);border-radius:7px">
+                  <p data-id="home__save-fmt-png" data-type="text" style="padding:3px 9px;background-color:var(--color-surface-3);border-radius:5px;font-size:10px;font-weight:600;line-height:1.5;color:var(--color-ink)">PNG</p>
+                  <p data-id="home__save-fmt-jpg" data-type="text" style="padding:3px 9px;font-size:10px;font-weight:500;line-height:1.5;color:var(--color-faint)">JPG</p>
+                  <p data-id="home__save-fmt-webp" data-type="text" style="padding:3px 9px;font-size:10px;font-weight:500;line-height:1.5;color:var(--color-faint)">WebP</p>
+                </div>
+              </div>
+              <div data-id="home__save-auto" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 0 0">
+                <div data-id="home__save-auto-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <p data-id="home__save-auto-title" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">自动保存副本</p>
+                  <p data-id="home__save-auto-desc" data-type="text" style="font-size:9px;color:var(--color-faint)">复制到剪贴板的同时落盘</p>
+                </div>
+                <div data-id="home__save-auto-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:var(--color-accent);border-radius:9999px">
+                  <div data-id="home__save-auto-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:17px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+                </div>
+              </div>
+            </div>
+            <div data-id="home__boot-card" data-type="frame" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;flex:1 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:16px">
+              <div data-id="home__boot-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <p data-id="home__boot-title" data-type="text" style="font-size:13px;font-weight:600;color:var(--color-ink)">启动与常驻</p>
+                <svg data-id="home__boot-icon" data-type="icon" data-icon="zap" data-icon-library="lucide" viewBox="0 0 24 24" style="width:13px;height:13px;color:var(--color-faint)"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></svg>
+              </div>
+              <div data-id="home__boot-row" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <div data-id="home__boot-row-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <p data-id="home__boot-row-title" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">开机自启动</p>
+                  <p data-id="home__boot-row-desc" data-type="text" style="font-size:9px;color:var(--color-faint)">登录桌面后自动在托盘待命</p>
+                </div>
+                <div data-id="home__boot-row-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:var(--color-accent);border-radius:9999px">
+                  <div data-id="home__boot-row-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:17px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+                </div>
+              </div>
+              <div data-id="home__boot-note" data-type="frame" style="display:flex;flex-direction:row;align-items:flex-start;gap:6px;padding:7px 9px;background-color:#149a5f14;border:1px solid #149a5f33;border-radius:7px">
+                <svg data-id="home__boot-note-icon" data-type="icon" data-icon="check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:11px;height:11px;flex-shrink:0;color:var(--color-mint)"><path d="M20 6 9 17l-5-5" /></svg>
+                <p data-id="home__boot-note-text" data-type="text" style="font-size:9px;line-height:1.5;color:#196b46">已写入 ~/.config/autostart/shotx.desktop</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-id="settings" data-type="page" data-canvas="1220,0" data-name="02 设置" style="width:1180px;height:760px;overflow:hidden">
+    <div data-id="set__root" data-type="frame" style="display:flex;flex-direction:row;width:100%;height:100%;background-color:var(--color-bg);font-family:var(--font-body);color:var(--color-ink)">
+      <div data-id="set__main_side" data-type="frame" style="display:flex;flex-direction:column;gap:20px;padding:22px 14px;width:224px;height:100%;flex-shrink:0;background-color:var(--color-surface);border-width:0 1px 0 0;border-style:solid;border-color:var(--color-line)">
+        <div data-id="set__main_brand" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:0 4px">
+          <div data-id="set__main_logo" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;background-color:var(--color-accent);border-radius:11px;box-shadow:0 6px 18px #f5a52433">
+            <svg data-id="set__main_logo-icon" data-type="icon" data-icon="focus" data-icon-library="lucide" viewBox="0 0 24 24" style="width:19px;height:19px;color:var(--color-accent-ink)"><circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>
+          </div>
+          <div data-id="set__main_brand-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <p data-id="set__main_brand-name" data-type="text" style="font-size:15px;font-weight:700;letter-spacing:0.02em;color:var(--color-ink)">定格</p>
+            <p data-id="set__main_brand-ver" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">ShotX 0.9.0</p>
+          </div>
+        </div>
+        <div data-id="set__main_nav" data-type="frame" style="display:flex;flex-direction:column;gap:2px">
+          <div data-id="set__main_nav-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__main_nav-1-icon" data-type="icon" data-icon="house" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+            <p data-id="set__main_nav-1-label" data-type="text" style="font-size:12px;font-weight:600;color:var(--color-muted)">控制中心</p>
+          </div>
+          <div data-id="set__main_nav-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__main_nav-2-icon" data-type="icon" data-icon="history" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg>
+            <p data-id="set__main_nav-2-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">最近保存</p>
+          </div>
+          <div data-id="set__main_nav-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;background-color:#f5a5241f;border-radius:9px">
+            <svg data-id="set__main_nav-3-icon" data-type="icon" data-icon="settings-2" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-accent-text)"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></svg>
+            <p data-id="set__main_nav-3-label" data-type="text" style="font-size:12px;font-weight:600;color:var(--color-accent-text)">设置</p>
+          </div>
+          <div data-id="set__main_nav-4" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__main_nav-4-icon" data-type="icon" data-icon="info" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+            <p data-id="set__main_nav-4-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">关于与更新</p>
+          </div>
+        </div>
+        <div data-id="set__main_nav-gap" data-type="frame" style="flex:1 1 auto"></div>
+        <div data-id="set__main_status" data-type="frame" style="display:flex;flex-direction:column;gap:6px;padding:11px 12px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+          <div data-id="set__main_status-row" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:6px">
+            <div data-id="set__main_status-dot" data-type="shape" data-kind="ellipse" style="width:6px;height:6px;flex-shrink:0;background-color:var(--color-mint);border-radius:50%"></div>
+            <p data-id="set__main_status-text" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">服务运行中 · 托盘常驻</p>
+          </div>
+          <p data-id="set__main_status-env" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">wayland · pipewire</p>
+        </div>
+      </div>
+      <div data-id="set__subside" data-type="frame" style="display:flex;flex-direction:column;gap:20px;width:176px;height:100%;padding:22px 14px;background-color:var(--color-surface);border-width:0 1px 0 0;border-style:solid;border-color:var(--color-line);flex-shrink:0">
+        <div data-id="set__brand" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:0 4px">
+          <div data-id="set__logo" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;background-color:var(--color-accent);border-radius:11px">
+            <svg data-id="set__logo-icon" data-type="icon" data-icon="focus" data-icon-library="lucide" viewBox="0 0 24 24" style="width:19px;height:19px;color:var(--color-accent-ink)"><circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>
+          </div>
+          <div data-id="set__brand-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <p data-id="set__brand-name" data-type="text" style="font-size:15px;font-weight:700;letter-spacing:0.02em;color:var(--color-ink)">设置</p>
+            <p data-id="set__brand-ver" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">配置立即生效</p>
+          </div>
+        </div>
+        <div data-id="set__nav" data-type="frame" style="display:flex;flex-direction:column;gap:2px">
+          <div data-id="set__nav-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;background-color:#f5a5241f;border-radius:9px">
+            <svg data-id="set__nav-1-icon" data-type="icon" data-icon="sliders-horizontal" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-accent-text)"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></svg>
+            <p data-id="set__nav-1-label" data-type="text" style="font-size:12px;font-weight:600;color:var(--color-accent-text)">通用</p>
+          </div>
+          <div data-id="set__nav-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__nav-2-icon" data-type="icon" data-icon="focus" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /></svg>
+            <p data-id="set__nav-2-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">截图</p>
+          </div>
+          <div data-id="set__nav-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__nav-3-icon" data-type="icon" data-icon="pen-line" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M13 21h8" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg>
+            <p data-id="set__nav-3-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">标注</p>
+          </div>
+          <div data-id="set__nav-4" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__nav-4-icon" data-type="icon" data-icon="activity" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg>
+            <p data-id="set__nav-4-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">录制</p>
+          </div>
+          <div data-id="set__nav-5" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__nav-5-icon" data-type="icon" data-icon="settings-2" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" /></svg>
+            <p data-id="set__nav-5-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">快捷键</p>
+          </div>
+          <div data-id="set__nav-6" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 10px;border-radius:9px">
+            <svg data-id="set__nav-6-icon" data-type="icon" data-icon="info" data-icon-library="lucide" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-muted)"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+            <p data-id="set__nav-6-label" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-muted)">关于</p>
+          </div>
+        </div>
+        <div data-id="set__nav-gap" data-type="frame" style="flex:1 1 auto"></div>
+        <div data-id="set__cfg" data-type="frame" style="display:flex;flex-direction:column;gap:4px;padding:10px 12px;background-color:var(--color-surface-2);border:var(--border-hairline);border-radius:10px">
+          <p data-id="set__cfg-label" data-type="text" style="font-size:9px;font-weight:600;letter-spacing:0.06em;color:var(--color-faint)">配置文件</p>
+          <p data-id="set__cfg-path" data-type="text" style="font-family:var(--font-mono);font-size:9px;line-height:1.5;color:var(--color-muted)">~/.config/shotx/config.toml</p>
+        </div>
+      </div>
+      <div data-id="set__main" data-type="frame" style="display:flex;flex-direction:column;gap:18px;flex:1 1 0%;min-width:0;padding:24px 24px">
+        <div data-id="set__header" data-type="frame" style="display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:16px;flex-shrink:0">
+          <div data-id="set__header-text" data-type="frame" style="display:flex;flex-direction:column;gap:5px;min-width:0">
+            <p data-id="set__title" data-type="text" style="font-size:24px;font-weight:700;color:var(--color-ink)">通用设置</p>
+            <p data-id="set__subtitle" data-type="text" style="font-size:12px;line-height:1.5;color:var(--color-muted)">所有修改立即生效，不需要重启服务</p>
+          </div>
+          <div data-id="set__header-right" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px;flex-shrink:0">
+            <p data-id="set__reset" data-type="text" style="padding:5px 10px;border:1px solid #d5dbe4;border-radius:7px;font-size:11px;font-weight:500;line-height:1.5;color:var(--color-muted)">恢复默认值</p>
+            <p data-id="set__esc" data-type="text" style="padding:4px 7px;background-color:var(--color-surface-2);border:1px solid #e4e7ed;border-radius:5px;font-family:var(--font-mono);font-size:9px;line-height:1.4;color:var(--color-faint)">Esc</p>
+          </div>
+        </div>
+        <div data-id="set__body" data-type="frame" style="display:flex;flex-direction:row;gap:18px;flex:1 1 0%;min-height:0">
+          <div data-id="set__col-left" data-type="frame" style="display:flex;flex-direction:column;gap:16px;flex:1 1 0%;min-width:0">
+            <div data-id="set__card-save" data-type="frame" style="display:flex;flex-direction:column;gap:14px;padding:18px;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+              <div data-id="set__card-save-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <p data-id="set__card-save-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">保存</p>
+                <p data-id="set__card-save-desc" data-type="text" style="font-size:10px;color:var(--color-faint)">截图与录制的落盘位置</p>
+              </div>
+              <div data-id="set__row-dir" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <p data-id="set__row-dir-label" data-type="text" style="width:72px;flex-shrink:0;font-size:11px;color:var(--color-muted)">保存位置</p>
+                <div data-id="set__row-dir-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:7px;flex:1 1 auto;min-width:0;padding:8px 10px;background-color:var(--color-bg);border:1px solid #d5dbe4;border-radius:8px">
+                  <svg data-id="set__row-dir-icon" data-type="icon" data-icon="file-text" data-icon-library="lucide" viewBox="0 0 24 24" style="width:12px;height:12px;flex-shrink:0;color:var(--color-faint)"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>
+                  <p data-id="set__row-dir-path" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:#5f6a79;white-space:nowrap;overflow:hidden">/home/x/Pictures/ShotX</p>
+                </div>
+                <p data-id="set__row-dir-change" data-type="text" style="padding:7px 11px;flex-shrink:0;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:7px;font-size:10px;font-weight:500;line-height:1.4;color:var(--color-ink)">浏览…</p>
+              </div>
+              <div data-id="set__row-name" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <p data-id="set__row-name-label" data-type="text" style="width:72px;flex-shrink:0;font-size:11px;color:var(--color-muted)">文件名</p>
+                <div data-id="set__row-name-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;flex:1 1 auto;min-width:0;padding:8px 10px;background-color:var(--color-bg);border:var(--border-hairline);border-radius:8px">
+                  <p data-id="set__row-name-text" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-accent-text);white-space:nowrap;overflow:hidden">ShotX_{date}_{time}</p>
+                  <p data-id="set__row-name-ext" data-type="text" style="font-family:var(--font-mono);font-size:10px;color:var(--color-faint)">.png</p>
+                </div>
+              </div>
+              <p data-id="set__row-name-hint" data-type="text" style="font-size:9px;line-height:1.5;color:var(--color-faint)">可用变量：{date} {time} {seq} {app} · 例：ShotX_2026-11-30_10-47-33.png</p>
+              <div data-id="set__row-fmt" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <p data-id="set__row-fmt-label" data-type="text" style="width:72px;flex-shrink:0;font-size:11px;color:var(--color-muted)">图片格式</p>
+                <div data-id="set__row-fmt-seg" data-type="frame" style="display:flex;flex-direction:row;gap:2px;padding:2px;background-color:var(--color-bg);border:var(--border-hairline);border-radius:8px">
+                  <p data-id="set__fmt-png" data-type="text" style="padding:4px 12px;background-color:var(--color-surface-3);border-radius:6px;font-size:10px;font-weight:600;line-height:1.5;color:var(--color-ink)">PNG</p>
+                  <p data-id="set__fmt-jpg" data-type="text" style="padding:4px 12px;font-size:10px;font-weight:500;line-height:1.5;color:var(--color-faint)">JPG</p>
+                  <p data-id="set__fmt-webp" data-type="text" style="padding:4px 12px;font-size:10px;font-weight:500;line-height:1.5;color:var(--color-faint)">WebP</p>
+                </div>
+                <div data-id="set__fmt-note" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:5px;padding:3px 8px;background-color:#149a5f14;border-radius:9999px">
+                  <div data-id="set__fmt-note-dot" data-type="shape" data-kind="ellipse" style="width:4px;height:4px;background-color:var(--color-mint);border-radius:50%"></div>
+                  <p data-id="set__fmt-note-text" data-type="text" style="font-size:9px;font-weight:500;line-height:1.5;color:#196b46">无损 · 支持透明</p>
+                </div>
+              </div>
+            </div>
+            <div data-id="set__card-after" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:18px;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+              <div data-id="set__card-after-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <p data-id="set__card-after-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">截图完成后</p>
+                <p data-id="set__card-after-desc" data-type="text" style="font-size:10px;color:var(--color-faint)">可多选</p>
+              </div>
+              <div data-id="set__after-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <div data-id="set__after-1-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:17px;height:17px;flex-shrink:0;background-color:var(--color-accent);border-radius:5px">
+                  <svg data-id="set__after-1-check" data-type="icon" data-icon="check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:11px;height:11px;color:var(--color-accent-ink)"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <p data-id="set__after-1-text" data-type="text" style="font-size:11px;color:var(--color-ink)">复制到剪贴板，可直接 Ctrl + V 粘贴</p>
+              </div>
+              <div data-id="set__after-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <div data-id="set__after-2-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:17px;height:17px;flex-shrink:0;background-color:var(--color-accent);border-radius:5px">
+                  <svg data-id="set__after-2-check" data-type="icon" data-icon="check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:11px;height:11px;color:var(--color-accent-ink)"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <p data-id="set__after-2-text" data-type="text" style="font-size:11px;color:var(--color-ink)">自动保存到上面的目录</p>
+              </div>
+              <div data-id="set__after-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <div data-id="set__after-3-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:17px;height:17px;flex-shrink:0;border:1px solid #c9d1dc;border-radius:5px;border-color:#b9c3d0;background-color:#f6f8fb"></div>
+                <p data-id="set__after-3-text" data-type="text" style="font-size:11px;color:var(--color-muted)">保存后自动在屏幕右上角贴图</p>
+              </div>
+              <div data-id="set__after-4" data-type="frame" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+                <div data-id="set__after-4-box" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:center;width:17px;height:17px;flex-shrink:0;background-color:var(--color-accent);border-radius:5px">
+                  <svg data-id="set__after-4-check" data-type="icon" data-icon="check" data-icon-library="lucide" viewBox="0 0 24 24" style="width:11px;height:11px;color:var(--color-accent-ink)"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <p data-id="set__after-4-text" data-type="text" style="font-size:11px;color:var(--color-ink)">保存成功时弹出轻提示，可点击打开所在目录</p>
+              </div>
+            </div>
+            <div data-id="set__card-notify" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+              <div data-id="set__card-notify-text" data-type="frame" style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                <p data-id="set__card-notify-title" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-ink)">托盘图标常显</p>
+                <p data-id="set__card-notify-desc" data-type="text" style="font-size:10px;color:var(--color-faint)">关闭窗口后程序仍常驻托盘，快捷键随时可用</p>
+              </div>
+              <div data-id="set__card-notify-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:var(--color-accent);border-radius:9999px">
+                <div data-id="set__card-notify-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:17px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+              </div>
+            </div>
+          <div data-id="set__card-other" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+  <div data-id="set__card-other-text" data-type="frame" style="display:flex;flex-direction:column;gap:3px;min-width:0">
+    <p data-id="set__card-other-title" data-type="text" style="font-size:12px;font-weight:500;color:var(--color-ink)">配置文件与日志</p>
+    <p data-id="set__card-other-desc" data-type="text" style="font-family:var(--font-mono);font-size:9px;color:#616c7b">~/.config/shotx/config.toml · ~/.cache/shotx/shotx.log</p>
+  </div>
+  <div data-id="set__card-other-actions" data-type="frame" style="display:flex;flex-direction:row;gap:7px;flex-shrink:0">
+    <p data-id="set__card-other-act1" data-type="text" style="padding:5px 10px;border:1px solid #d5dbe4;border-radius:6px;font-size:9px;font-weight:500;line-height:1.5;color:#495668">打开配置</p>
+    <p data-id="set__card-other-act2" data-type="text" style="padding:5px 10px;border:1px solid #d5dbe4;border-radius:6px;font-size:9px;font-weight:500;line-height:1.5;color:#495668">查看日志</p>
+  </div>
+</div></div>
+          <div data-id="set__col-right" data-type="frame" style="display:flex;flex-direction:column;gap:16px;width:352px;flex-shrink:0;min-width:0">
+            <div data-id="set__card-boot" data-type="frame" style="display:flex;flex-direction:column;gap:12px;padding:18px;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+              <p data-id="set__card-boot-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">启动</p>
+              <div data-id="set__boot-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <div data-id="set__boot-1-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <p data-id="set__boot-1-title" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">开机自启动</p>
+                  <p data-id="set__boot-1-desc" data-type="text" style="font-size:9px;color:var(--color-faint)">登录后自动在托盘待命</p>
+                </div>
+                <div data-id="set__boot-1-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:var(--color-accent);border-radius:9999px">
+                  <div data-id="set__boot-1-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:17px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+                </div>
+              </div>
+              <div data-id="set__boot-1-file" data-type="frame" style="display:flex;flex-direction:column;gap:5px;padding:9px 10px;background-color:var(--color-bg);border:var(--border-hairline);border-radius:8px">
+                <p data-id="set__boot-1-file-label" data-type="text" style="font-size:8px;font-weight:600;letter-spacing:0.06em;color:var(--color-faint)">AUTOSTART ENTRY</p>
+                <p data-id="set__boot-1-file-text" data-type="text" style="font-family:var(--font-mono);font-size:9px;line-height:1.6;color:#5a6575">~/.config/autostart/shotx.desktop</p>
+              </div>
+              <div data-id="set__boot-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <div data-id="set__boot-2-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <p data-id="set__boot-2-title" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">启动后最小化</p>
+                  <p data-id="set__boot-2-desc" data-type="text" style="font-size:9px;color:var(--color-faint)">不弹控制中心，直接可用快捷键</p>
+                </div>
+                <div data-id="set__boot-2-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:var(--color-accent);border-radius:9999px">
+                  <div data-id="set__boot-2-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:17px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+                </div>
+              </div>
+              <div data-id="set__boot-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <div data-id="set__boot-3-text" data-type="frame" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <p data-id="set__boot-3-title" data-type="text" style="font-size:11px;font-weight:500;color:var(--color-ink)">关闭窗口即退到托盘</p>
+                  <p data-id="set__boot-3-desc" data-type="text" style="font-size:9px;color:var(--color-faint)">不结束进程，避免频繁重启</p>
+                </div>
+                <div data-id="set__boot-3-switch" data-type="frame" style="position:relative;width:34px;height:19px;flex-shrink:0;background-color:#cfd7e2;border-radius:9999px">
+                  <div data-id="set__boot-3-knob" data-type="shape" data-kind="ellipse" style="position:absolute;left:2px;top:2px;width:15px;height:15px;background-color:#ffffff;border-radius:50%;box-shadow:0 1px 2px #10182824"></div>
+                </div>
+              </div>
+            </div>
+            <div data-id="set__card-keys" data-type="frame" style="display:flex;flex-direction:column;gap:10px;padding:18px;flex:1 1 0%;background-color:var(--color-surface);border:var(--border-hairline);border-radius:14px">
+              <div data-id="set__keys-head" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px">
+                <p data-id="set__keys-title" data-type="text" style="font-size:14px;font-weight:600;color:var(--color-ink)">快捷键</p>
+                <p data-id="set__keys-desc" data-type="text" style="font-size:10px;font-weight:500;color:var(--color-accent-text)">修改</p>
+              </div>
+              <div data-id="set__key-1" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0">
+                <p data-id="set__key-1-label" data-type="text" style="font-size:10px;color:var(--color-muted)">选区截图</p>
+                <p data-id="set__key-1-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">Ctrl+Alt+A</p>
+              </div>
+              <div data-id="set__key-2" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-width:1px 0 0 0;border-style:solid;border-color:#e4e7ed">
+                <p data-id="set__key-2-label" data-type="text" style="font-size:10px;color:var(--color-muted)">整屏截图</p>
+                <p data-id="set__key-2-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">PrintScreen</p>
+              </div>
+              <div data-id="set__key-3" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-width:1px 0 0 0;border-style:solid;border-color:#e4e7ed">
+                <p data-id="set__key-3-label" data-type="text" style="font-size:10px;color:var(--color-muted)">录制</p>
+                <p data-id="set__key-3-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">Ctrl+Alt+R</p>
+              </div>
+              <div data-id="set__key-4" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-width:1px 0 0 0;border-style:solid;border-color:#e4e7ed">
+                <p data-id="set__key-4-label" data-type="text" style="font-size:10px;color:var(--color-muted)">贴图</p>
+                <p data-id="set__key-4-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">Ctrl+Alt+P</p>
+              </div>
+              <div data-id="set__key-5" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-width:1px 0 0 0;border-style:solid;border-color:#e4e7ed">
+                <p data-id="set__key-5-label" data-type="text" style="font-size:10px;color:var(--color-muted)">重复上次区域</p>
+                <p data-id="set__key-5-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">Ctrl+Alt+L</p>
+              </div>
+              <div data-id="set__key-6" data-type="frame" style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-width:1px 0 0 0;border-style:solid;border-color:#e4e7ed">
+                <p data-id="set__key-6-label" data-type="text" style="font-size:10px;color:var(--color-muted)">延时 3 秒截图</p>
+                <p data-id="set__key-6-val" data-type="text" style="padding:2px 6px;background-color:var(--color-surface-3);border:1px solid #d5dbe4;border-radius:4px;font-family:var(--font-mono);font-size:8px;line-height:1.5;color:#46535f">Ctrl+Alt+D</p>
+              </div>
+              <div data-id="set__key-note" data-type="frame" style="display:flex;flex-direction:row;align-items:flex-start;gap:6px;margin:2px 0 0 0;padding:7px 9px;background-color:#fff8ec;border:1px solid #f5a52440;border-radius:7px">
+                <svg data-id="set__key-note-icon" data-type="icon" data-icon="info" data-icon-library="lucide" viewBox="0 0 24 24" style="width:10px;height:10px;flex-shrink:0;color:var(--color-accent-text)"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+                <p data-id="set__key-note-text" data-type="text" style="font-size:9px;line-height:1.5;color:#7a5f2c">Wayland 下全局快捷键可能被桌面占用，冲突时会提示改用本地快捷键</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </body>
+</html>
