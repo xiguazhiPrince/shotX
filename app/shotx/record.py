@@ -26,7 +26,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Gst", "1.0")
 from gi.repository import Gdk, GLib, Gst, Gtk
 
-from .gstgrab import ensure_gst
+from .gstgrab import FrameGrabber, ensure_gst
 from .log import get_logger
 from .model import MonitorInfo, Rect
 from .naming import build_target, human_size
@@ -39,7 +39,13 @@ from .portal.screencast import (
     ScreenCastSession,
     StartResult,
 )
-from .record_pipeline import audio_sources, build_description, compute_crop, target_size
+from .record_pipeline import (
+    audio_sources,
+    build_description,
+    compute_crop,
+    content_crop,
+    target_size,
+)
 
 log = get_logger("record")
 
@@ -155,6 +161,8 @@ class RecordService:
         self._countdown_window: CountdownWindow | None = None
         self.mic_enabled = False
         self.cursor_mode = CURSOR_EMBEDDED
+        self.window_size: tuple[int, int] | None = None
+        self.window_crop: tuple[int, int, int, int] | None = None
 
     @property
     def active(self) -> bool:
@@ -257,6 +265,8 @@ class RecordService:
         log.info("窗口录制：请求系统窗口选择器")
         self.show_border = False
         self.is_window_source = False
+        self.window_size = None
+        self.window_crop = None
         self.state = "countdown"
         # 框选时建的整屏会话用不上了，先还回去，免得系统共享指示器一直亮着
         try:
@@ -285,19 +295,55 @@ class RecordService:
                 max(2, int(round(self.stream.width / scale))),
                 max(2, int(round(self.stream.height / scale))),
             ) if self.monitor else Rect(0, 0, 1920, 1080)
-            countdown = max(0, int(self.app.config.config.record.countdown))
-            if countdown:
-                self._countdown_window = CountdownWindow(
-                    self.app, countdown, on_done=self._start, on_cancel=self._cancel_start,
-                )
-                self._countdown_window.present()
-            else:
-                self._start()
+            self._begin_countdown()
 
         self.app.capture.screencast.start(
             source_type=SOURCE_WINDOW, multiple=False, restore_token="",
             cursor_mode=cursor, persist_mode=1, callback=done,
         )
+
+    def _measure_window(self, then) -> None:
+        """量一次画布：窗口内容在哪、真实像素尺寸多大。"""
+        session = self.session
+        stream = self.stream
+        if session is None or stream is None:
+            then()
+            return
+        try:
+            fd = session.open_remote()
+        except Exception as exc:
+            log.warning("窗口录制：取画布失败（%s），按整块画布录", exc)
+            then()
+            return
+        grabber = FrameGrabber()
+
+        def done(image, error) -> None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            if image is None:
+                log.warning("窗口录制：取画布失败（%s），按整块画布录", error)
+            else:
+                self.window_size = image.size
+                self.window_crop = content_crop(image)
+                log.info(
+                    "窗口录制：画布 %d×%d，窗口内容 %s",
+                    image.size[0], image.size[1], self.window_crop,
+                )
+            then()
+
+        grabber.grab_pipewire(fd, stream.node_id, done, timeout_ms=4000)
+
+    def _begin_countdown(self) -> None:
+        countdown = max(0, int(self.app.config.config.record.countdown))
+        if countdown:
+            self._countdown_window = CountdownWindow(
+                self.app, countdown, on_done=self._start, on_cancel=self._cancel_start,
+            )
+            self._countdown_window.present()
+        else:
+            self._start()
 
     def _monitor_for_stream(self, stream) -> MonitorInfo | None:
         for monitor in self.app.capture.list_monitors():
@@ -320,6 +366,13 @@ class RecordService:
             pass
 
     def _start(self) -> None:
+        if self.is_window_source:
+            # 倒计时结束、真正要开录的这一刻再量画布：窗口可能刚被挪动或改过大小
+            self._measure_window(self._start_measured)
+            return
+        self._start_measured()
+
+    def _start_measured(self) -> None:
         log.info(
             "开始录制：stream=%s node=%s session_fd=%s region=%s",
             self.stream,
@@ -352,7 +405,7 @@ class RecordService:
         return build_target(directory, template + suffix, ".mkv")
 
     def _start_pipeline(self) -> None:
-        from .gstgrab import ensure_gst
+        from .gstgrab import FrameGrabber, ensure_gst
 
         ensure_gst()
         stream = self.stream
@@ -362,7 +415,10 @@ class RecordService:
             self._abort("缺少录制区域")
             return
         stream_size = (stream.width, stream.height)
-        if not self.is_window_source:
+        if self.is_window_source:
+            if self.window_size:
+                stream_size = (int(self.window_size[0]), int(self.window_size[1]))
+        else:
             # portal 报的流尺寸是 Gtk 逻辑像素，pipewiresrc 实际给的是物理像素
             # （本机：报 1536×864，buffer 是 2048×1152）。裁剪必须按物理像素算，
             # 否则缩放屏上录到的区域会偏、会小一圈。首帧探针会把真实尺寸记下来。
@@ -373,7 +429,10 @@ class RecordService:
             if self.is_window_source:
                 from .record_pipeline import Crop
 
-                crop = Crop(0, 0, stream.width, stream.height)
+                if self.window_crop:
+                    crop = Crop(*self.window_crop)
+                else:
+                    crop = Crop(0, 0, stream_size[0], stream_size[1])
             else:
                 crop = compute_crop(region, monitor, stream_size)
             target = target_size(crop, self.app.config.config.record.resolution)
@@ -752,3 +811,5 @@ class RecordService:
         self.session = None
         self.owns_window_session = False
         self.stream = None
+        self.window_size = None
+        self.window_crop = None

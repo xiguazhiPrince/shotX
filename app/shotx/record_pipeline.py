@@ -35,6 +35,43 @@ class Crop:
                 and self.width >= stream_width and self.height >= stream_height)
 
 
+def content_crop(image) -> tuple[int, int, int, int] | None:
+    """窗口录制时，从整块画布里找出窗口真正占据的矩形。
+
+    GNOME 给窗口共享的是一块"开始共享那一刻大小的画布"：窗口画在左上角，
+    其余是黑。窗口之后再缩小或跨屏拖动，黑边只会更大。不裁的话录出来就是
+    "窗口缩在角落 + 大片黑边"。
+
+    保守起见：内容不到画布的 20%、或者内容本来就已经铺满，都不裁（返回 None）。
+    """
+    if image is None:
+        return None
+    width, height = image.size
+    if width < 64 or height < 64:
+        return None
+    gray = image.convert("L")
+    # 黑边可能是纯黑，也可能带一点抖动，阈值给到 8
+    mask = gray.point(lambda value: 255 if value > 8 else 0)
+    bbox = mask.getbbox()
+    if bbox is None:
+        return None
+    left, top, right, bottom = bbox
+    if (right - left) * (bottom - top) < 0.2 * width * height:
+        return None
+    if right - left >= width - 4 and bottom - top >= height - 4:
+        return None
+    left = max(0, left - 2)
+    top = max(0, top - 2)
+    right = min(width, right + 2)
+    bottom = min(height, bottom + 2)
+    right -= (right - left) % 2
+    bottom -= (bottom - top) % 2
+    width_out, height_out = right - left, bottom - top
+    if width_out < 64 or height_out < 64:
+        return None
+    return (left, top, width_out, height_out)
+
+
 def _even(value: int) -> int:
     return max(0, value // 2 * 2)
 
@@ -112,9 +149,11 @@ def build_description(*, fd: int | None, node_id: int,
         )
     video += (
         "! videorate "
-        "! videoscale "
+        # add-borders 默认 true：源画面比例和输出不一致时会自动补黑边。
+        # 录制要的是"填满输出"，所以关掉；像素比钉 1:1，避免源 PAR 变化时被拉成信箱。
+        "! videoscale add-borders=false "
         f"! video/x-raw,format=I420,width={_even(target[0])},height={_even(target[1])},"
-        f"framerate={int(fps)}/1 "
+        f"framerate={int(fps)}/1,pixel-aspect-ratio=1/1 "
         f"! x264enc tune=zerolatency speed-preset=veryfast bitrate={int(bitrate_kbps)} "
         f"key-int-max={max(30, int(fps) * 2)} "
         "! queue "

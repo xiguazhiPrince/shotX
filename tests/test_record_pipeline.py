@@ -121,5 +121,46 @@ class DescriptionTests(unittest.TestCase):
                               output_path="/tmp/x.mkv", fps=0, bitrate_kbps=1000, sources=[])
 
 
+class ContentCropTests(unittest.TestCase):
+    def test_crops_window_inside_canvas(self):
+        from PIL import Image
+
+        from shotx.record_pipeline import content_crop
+
+        canvas = Image.new("RGB", (1536, 864), (0, 0, 0))
+        canvas.paste(Image.new("RGB", (1180, 760), (240, 240, 240)), (13, 12))
+        crop = content_crop(canvas)
+        self.assertIsNotNone(crop)
+        left, top, width, height = crop
+        self.assertLessEqual(left, 13)
+        self.assertLessEqual(top, 12)
+        self.assertGreaterEqual(width, 1180)
+        self.assertGreaterEqual(height, 760)
+
+    def test_full_canvas_is_not_cropped(self):
+        from PIL import Image
+
+        from shotx.record_pipeline import content_crop
+
+        self.assertIsNone(content_crop(Image.new("RGB", (1536, 864), (240, 240, 240))))
+
+    def test_all_black_is_not_cropped(self):
+        from PIL import Image
+
+        from shotx.record_pipeline import content_crop
+
+        self.assertIsNone(content_crop(Image.new("RGB", (1536, 864), (0, 0, 0))))
+
+    def test_pipeline_does_not_add_borders(self):
+        desc = build_description(
+            fd=5, node_id=7, stream_size=(3072, 1728), crop=Crop(10, 10, 1184, 764),
+            target=(1184, 764), output_path="/tmp/x.mkv", fps=60, bitrate_kbps=8000,
+            sources=[],
+        )
+        self.assertIn("videoscale add-borders=false", desc)
+        self.assertIn("pixel-aspect-ratio=1/1", desc)
+        self.assertIn("videocrop left=10 right=1878 top=10 bottom=954", desc)
+
+
 if __name__ == "__main__":
     unittest.main()
