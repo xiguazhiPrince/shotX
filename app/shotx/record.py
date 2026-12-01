@@ -189,7 +189,7 @@ class RecordService:
             purpose="record",
             on_finish=self._on_region_chosen,
             on_closed=lambda: setattr(self, "overlay", None),
-            on_window_mode=lambda: None,
+            on_window_mode=self._start_window,
             on_record=lambda: None,
         )
         self.overlay.show(None)
@@ -254,13 +254,21 @@ class RecordService:
 
     # -- 窗口录制 -------------------------------------------------------
     def _start_window(self) -> None:
+        log.info("窗口录制：请求系统窗口选择器")
         self.show_border = False
         self.is_window_source = False
         self.state = "countdown"
+        # 框选时建的整屏会话用不上了，先还回去，免得系统共享指示器一直亮着
+        try:
+            self.app.capture.close_session()
+        except Exception:
+            log.exception("释放框选会话失败")
         cursor = CURSOR_EMBEDDED if self.app.config.config.record.cursor else CURSOR_HIDDEN
         holder: dict = {}
 
         def done(result: StartResult) -> None:
+            log.info("窗口录制：portal 返回 ok=%s streams=%s error=%s",
+                     result.ok, len(result.streams or []), result.error)
             if not result.ok or not result.streams:
                 self.state = "idle"
                 self.app.toast(f"窗口录制取消：{result.error or '没有选择窗口'}")
