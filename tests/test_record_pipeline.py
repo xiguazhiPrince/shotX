@@ -137,6 +137,24 @@ class ContentCropTests(unittest.TestCase):
         self.assertGreaterEqual(width, 1180)
         self.assertGreaterEqual(height, 760)
 
+    def test_cursor_in_black_area_does_not_inflate_crop(self):
+        from PIL import Image, ImageDraw
+
+        from shotx.record_pipeline import content_crop
+
+        # 复现 12:15 那次：2560x1440 画布，窗口 1136x679 在左上角，
+        # 鼠标指针落在右下黑区里。按外接框算会一直裁到指针，按密度算不会。
+        canvas = Image.new("RGB", (2560, 1440), (0, 0, 0))
+        canvas.paste(Image.new("RGB", (1136, 679), (245, 245, 247)), (0, 0))
+        ImageDraw.Draw(canvas).polygon(
+            [(1049, 841), (1049, 861), (1064, 856), (1056, 850)], fill=(255, 255, 255)
+        )
+        crop = content_crop(canvas)
+        self.assertIsNotNone(crop)
+        _left, _top, width, height = crop
+        self.assertLessEqual(width, 1140)
+        self.assertLessEqual(height, 684)
+
     def test_full_canvas_is_not_cropped(self):
         from PIL import Image
 

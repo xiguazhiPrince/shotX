@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from PIL import Image
+
 from .imageio import scale_for_resolution
 from .model import MonitorInfo, Rect
 
@@ -35,14 +37,17 @@ class Crop:
                 and self.width >= stream_width and self.height >= stream_height)
 
 
-def content_crop(image) -> tuple[int, int, int, int] | None:
+def content_crop(image, threshold: int = 8, min_density: float = 0.08):
     """窗口录制时，从整块画布里找出窗口真正占据的矩形。
 
-    GNOME 给窗口共享的是一块"开始共享那一刻大小的画布"：窗口画在左上角，
-    其余是黑。窗口之后再缩小或跨屏拖动，黑边只会更大。不裁的话录出来就是
-    "窗口缩在角落 + 大片黑边"。
+    GNOME 给窗口共享的是一块"开始共享那一刻大小的画布"（通常是整块屏幕）：
+    窗口画在左上角，其余是黑。不裁的话录出来就是"窗口缩在角落 + 大片黑边"。
 
-    保守起见：内容不到画布的 20%、或者内容本来就已经铺满，都不裁（返回 None）。
+    用行/列"密度"而不是简单的外接框：鼠标指针、通知这类小斑点会落在黑区里，
+    按外接框算会把黑边一起留下来（12-01 12:15 那次就是这么裁错的）。
+    只有"这一行/这一列有足够多的像素是亮的"才算窗口的一部分。
+
+    保守起见：内容不到画布的 20%、或者本来就铺满，都不裁（返回 None）。
     """
     if image is None:
         return None
@@ -51,11 +56,17 @@ def content_crop(image) -> tuple[int, int, int, int] | None:
         return None
     gray = image.convert("L")
     # 黑边可能是纯黑，也可能带一点抖动，阈值给到 8
-    mask = gray.point(lambda value: 255 if value > 8 else 0)
-    bbox = mask.getbbox()
-    if bbox is None:
+    mask = gray.point(lambda value: 255 if value > threshold else 0)
+    # 缩成 1 像素宽/高，得到每一行、每一列的"亮像素占比"（0~255）
+    rows = list(mask.resize((1, height), Image.BOX).getdata())
+    cols = list(mask.resize((width, 1), Image.BOX).getdata())
+    limit = 255 * min_density
+    row_hits = [index for index, value in enumerate(rows) if value > limit]
+    col_hits = [index for index, value in enumerate(cols) if value > limit]
+    if not row_hits or not col_hits:
         return None
-    left, top, right, bottom = bbox
+    top, bottom = row_hits[0], row_hits[-1] + 1
+    left, right = col_hits[0], col_hits[-1] + 1
     if (right - left) * (bottom - top) < 0.2 * width * height:
         return None
     if right - left >= width - 4 and bottom - top >= height - 4:
