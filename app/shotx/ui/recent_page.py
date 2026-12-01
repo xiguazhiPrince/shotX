@@ -46,7 +46,7 @@ class RecentPage:
         right.append(count_chip)
         right.append(labeled_button("打开文件夹", "folder", self._open_folder, "ghost"))
         self.widget.append(PageHeader(
-            "最近保存", "按修改时间排序，最多展示 50 张", right,
+            "最近保存", "按修改时间排序，最多展示 50 项", right,
         ).widget)
         self.list_card = card(padding=10, spacing=0)
         self.list_body = card_body(self.list_card)
@@ -79,12 +79,20 @@ class RecentPage:
 
         actions = hbox(4)
         actions.set_valign(Gtk.Align.CENTER)
-        for icon_name, tooltip, callback in (
-            ("external", "打开文件", lambda: self._open_file(item)),
-            ("copy", "复制到剪贴板", lambda: self._copy(item)),
-            ("pin", "贴到屏幕上", lambda: self._pin(item)),
-            ("folder", "打开所在文件夹", lambda: self._reveal(item.path)),
-        ):
+        if getattr(item, "kind", "image") == "video":
+            # 录屏没有"复制到剪贴板""贴到屏幕上"这两件事，别放出来让人点了没反应
+            action_specs = (
+                ("external", "打开文件", lambda: self._open_file(item)),
+                ("folder", "打开所在文件夹", lambda: self._reveal(item.path)),
+            )
+        else:
+            action_specs = (
+                ("external", "打开文件", lambda: self._open_file(item)),
+                ("copy", "复制到剪贴板", lambda: self._copy(item)),
+                ("pin", "贴到屏幕上", lambda: self._pin(item)),
+                ("folder", "打开所在文件夹", lambda: self._reveal(item.path)),
+            )
+        for icon_name, tooltip, callback in action_specs:
             button = Gtk.Button()
             button.set_child(icon(icon_name, ui_muted(), 15))
             button.add_css_class("icon")
@@ -107,7 +115,7 @@ class RecentPage:
             empty.set_margin_top(56)
             empty.set_margin_bottom(56)
             empty.append(icon("image", ui_line(), 34))
-            empty.append(text("这个目录里还没有截图", "small faint"))
+            empty.append(text("这个目录里还没有截图或录屏", "small faint"))
             empty.append(labeled_button("打开文件夹", "folder", self._open_folder, "ghost"))
             self.list_body.append(empty)
             return
@@ -127,12 +135,19 @@ class RecentPage:
         from .. import imageio
         from ..clipboard import copy_image
 
+        if getattr(item, "kind", "image") == "video":
+            self.toast.show("录屏不能复制到剪贴板")
+            return
+
         ok, message = copy_image(imageio.load_image(item.path))
         self.toast.show("已复制到剪贴板" if ok else f"复制失败：{message}")
 
     def _pin(self, item) -> None:
         from .. import imageio
 
+        if getattr(item, "kind", "image") == "video":
+            self.toast.show("录屏不能贴到屏幕上")
+            return
         image = imageio.load_image(item.path)
         monitors = self.ctx.capture.list_monitors()
         if not monitors:

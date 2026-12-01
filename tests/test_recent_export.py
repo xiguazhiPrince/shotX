@@ -69,6 +69,33 @@ class RecentTests(unittest.TestCase):
         thumb2 = self.recent.thumbnail_for(items[0])
         self.assertEqual(thumb, thumb2)
 
+    def test_scan_includes_recordings(self):
+        (self.save_dir / "ShotX_rec.mkv").write_bytes(b"\x1aE\xdf\xa3" + b"0" * 64)
+        image().save(self.save_dir / "ShotX_shot.png")
+        items = self.recent.scan()
+        kinds = {item.name: item.kind for item in items}
+        self.assertEqual(kinds, {"ShotX_rec.mkv": "video", "ShotX_shot.png": "image"})
+        video = next(item for item in items if item.kind == "video")
+        self.assertEqual((video.width, video.height), (0, 0))
+        self.assertIn("录屏", video.subtitle())
+
+    def test_scan_images_only_skips_recordings(self):
+        (self.save_dir / "ShotX_rec.mkv").write_bytes(b"x")
+        image().save(self.save_dir / "ShotX_shot.png")
+        names = [item.name for item in self.recent.scan(images_only=True)]
+        self.assertEqual(names, ["ShotX_shot.png"])
+
+    def test_video_thumbnail_is_a_real_png(self):
+        (self.save_dir / "ShotX_rec.mkv").write_bytes(b"x")
+        item = self.recent.scan()[0]
+        thumb = self.recent.thumbnail_for(item)
+        self.assertIsNotNone(thumb)
+        self.assertTrue(thumb.exists())
+        from PIL import Image as PILImage
+
+        with PILImage.open(thumb) as placeholder:
+            self.assertEqual(placeholder.size, (160, 100))
+
     def test_remove(self):
         path = self.save_dir / "ShotX_a.png"
         image().save(path)

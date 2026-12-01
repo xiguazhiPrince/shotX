@@ -541,7 +541,7 @@ class ShotXApp(Gtk.Application):
             return
         if self.recent is None:
             return
-        items = self.recent.scan(1)
+        items = self.recent.scan(1, images_only=True)
         if not items:
             self.toast("剪贴板里没有图片，也没有可贴的截图")
             return
