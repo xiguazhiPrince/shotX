@@ -224,7 +224,7 @@ def _pid_alive(pid) -> bool:
 
 
 def pin_command(info: dict) -> list[str]:
-    from .x11 import x11_env
+    from .x11 import logical_desktop_size, x11_env, xwayland_scale
 
     package_root = str(Path(__file__).resolve().parent.parent)
     env = x11_env()
@@ -238,6 +238,12 @@ def pin_command(info: dict) -> list[str]:
     ]
     if info.get("state"):
         command.extend(["--state", info["state"]])
+    try:
+        scale_x, scale_y = xwayland_scale(logical_desktop_size())
+    except Exception:
+        scale_x, scale_y = 1.0, 1.0
+    if (scale_x, scale_y) != (1.0, 1.0):
+        command.extend(["--x11-scale", f"{scale_x:.6f},{scale_y:.6f}"])
     return command, env
 
 

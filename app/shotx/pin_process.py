@@ -457,10 +457,21 @@ class PinWindow:
 def run_pin_process(args) -> int:
     paths = Paths()
     setup_logging(paths.log_file)
+    # --x/--y 是 Gtk 逻辑坐标，X11 的 move 要 XWayland 像素（缩放屏上差一倍）。
+    scale_x = scale_y = 1.0
+    try:
+        parts = [float(v) for v in str(getattr(args, "x11_scale", "")).split(",")]
+        if len(parts) == 2:
+            scale_x, scale_y = parts
+    except ValueError:
+        pass
     # 不要手动调 Gtk.init()：PyGObject 在 import 时已自动初始化，
     # 再调一次会把 overrides 里的 initialized 标记清掉，随后 Gtk.Window 会报错。
-    window = PinWindow(args.pin_process, args.x, args.y, args.scale,
-                       args.opacity, args.monitor, args.state or None)
+    window = PinWindow(
+        args.pin_process,
+        round(args.x * scale_x), round(args.y * scale_y),
+        args.scale, args.opacity, args.monitor, args.state or None,
+    )
     window.show()
 
     def watchdog() -> bool:

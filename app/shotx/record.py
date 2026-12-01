@@ -150,6 +150,7 @@ class RecordService:
         self.hud_thread: threading.Thread | None = None
         self._stopping = False
         self._pending_restart = False
+        self._last_segment_at = 0.0
         self._eos = False
         self._countdown_window: CountdownWindow | None = None
         self.mic_enabled = False
@@ -327,12 +328,14 @@ class RecordService:
         self._start_pipeline()
         if self.pipeline is None:
             return
+        # 先记成 recording，这样 stop()/暂停在管线还没 preroll 完时也能用；
+        # "录制已开始"的提示要等真的进入 PLAYING 再给（见 _watch_pipeline_state）。
         self.state = "recording"
         self.paused = False
+        self.overlay_paused = False
         self.elapsed = 0.0
         self.started = time.monotonic()
         self.timer_id = GLib.timeout_add(250, self._tick)
-        self.app.toast("录制已开始（MKV / H.264）· 暂停/停止在屏幕底部控制条")
 
     def _output_path(self) -> Path:
         directory = self.app.export.ensure_directory()
@@ -350,13 +353,21 @@ class RecordService:
         if stream is None or monitor is None or region is None or self.session is None:
             self._abort("缺少录制区域")
             return
+        stream_size = (stream.width, stream.height)
+        if not self.is_window_source:
+            # portal 报的流尺寸是 Gtk 逻辑像素，pipewiresrc 实际给的是物理像素
+            # （本机：报 1536×864，buffer 是 2048×1152）。裁剪必须按物理像素算，
+            # 否则缩放屏上录到的区域会偏、会小一圈。首帧探针会把真实尺寸记下来。
+            scale = monitor.scale or 1.0
+            if scale > 1.0 and abs(stream.width - monitor.width) <= 2:
+                stream_size = (round(monitor.width * scale), round(monitor.height * scale))
         try:
             if self.is_window_source:
                 from .record_pipeline import Crop
 
                 crop = Crop(0, 0, stream.width, stream.height)
             else:
-                crop = compute_crop(region, monitor, (stream.width, stream.height))
+                crop = compute_crop(region, monitor, stream_size)
             target = target_size(crop, self.app.config.config.record.resolution)
         except ValueError as exc:
             self._abort(str(exc))
@@ -381,7 +392,7 @@ class RecordService:
             try:
                 description = build_description(
                     fd=fd, node_id=stream.node_id,
-                    stream_size=(stream.width, stream.height), crop=crop,
+                    stream_size=stream_size, crop=crop,
                     target=target, output_path=str(path), fps=cfg.fps,
                     bitrate_kbps=cfg.bitrate_kbps, sources=attempt_sources,
                 )
@@ -401,8 +412,8 @@ class RecordService:
             pipeline.set_state(Gst.State.PLAYING)
             self.pipeline = pipeline
             self.mic_enabled = bool(attempt_sources)
-            log.info("录制开始：%s（%dx%d@%d）", path.name, target[0], target[1], cfg.fps)
-            GLib.timeout_add(300, self._watch_pipeline_state)
+            log.info("录制管线已创建：%s（%dx%d@%d）", path.name, target[0], target[1], cfg.fps)
+            GLib.timeout_add(200, self._watch_pipeline_state, 0)
             return
         self._abort(f"无法创建录制管线：{last_error}")
 
@@ -437,13 +448,26 @@ class RecordService:
 
         pad.add_probe(Gst.PadProbeType.BUFFER, on_buffer)
 
-    def _watch_pipeline_state(self) -> bool:
-        if self.pipeline is None:
+    def _watch_pipeline_state(self, attempts: int = 0) -> bool:
+        """等管线真的进入 PLAYING。
+
+        以前只在 300ms 后看一眼，没进 PLAYING 就只记一条 warning 然后当作在录，
+        结果是"界面说录制已开始、文件里却没有画面"。pipewiresrc 拿不到 buffer 时
+        会一直停在 PAUSED，必须当成失败告诉用户。
+        """
+        if self.pipeline is None or self._stopping:
             return False
         _ret, state, _pending = self.pipeline.get_state(0)
-        if state != Gst.State.PLAYING and not self._stopping:
-            log.warning("录制管线没有进入 PLAYING（当前 %s）", state)
-        return False
+        if state == Gst.State.PLAYING:
+            log.info("录制已进入 PLAYING")
+            self.app.toast("录制已开始（MKV / H.264）· 暂停/停止在屏幕底部控制条")
+            return False
+        if attempts >= 25:  # 200ms × 25 ≈ 5 秒
+            log.warning("录制管线 5 秒内没有进入 PLAYING（当前 %s），放弃本次录制", state)
+            self._abort("录屏没有开始：系统没有把画面送过来。请重新录一次；"
+                        "如果一直这样，到设置里重新授权屏幕。")
+            return False
+        return True
 
     def _on_bus_message(self, _bus, message: Gst.Message) -> bool:
         if message.type == Gst.MessageType.ERROR:
@@ -488,17 +512,19 @@ class RecordService:
 
     def _open_hud(self) -> None:
         self._close_hud()
-        from .x11 import x11_env
+        from .x11 import logical_desktop_size, x11_env, xwayland_scale
 
         package_root = str(Path(__file__).resolve().parent.parent)
         env = x11_env()
         env["GDK_BACKEND"] = "x11"
         env["PYTHONPATH"] = package_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         x, y, w, h = self._hud_region()
+        scale_x, scale_y = xwayland_scale(logical_desktop_size())
         command = [
             sys.executable, "-m", "shotx", "--hud-process",
             "--region", f"{x},{y},{w},{h}",
             "--border", "1" if self.show_border else "0",
+            "--x11-scale", f"{scale_x:.6f},{scale_y:.6f}",
         ]
         try:
             self.hud = subprocess.Popen(
@@ -507,6 +533,7 @@ class RecordService:
             )
             self.hud_thread = threading.Thread(target=self._read_hud, daemon=True)
             self.hud_thread.start()
+            log.info("HUD 已启动：pid=%s region=%s", self.hud.pid, (x, y, w, h))
         except OSError as exc:
             log.warning("HUD 启动失败：%s", exc)
 
@@ -586,6 +613,14 @@ class RecordService:
     def new_segment(self) -> None:
         if self.state not in ("recording", "paused") or self.pipeline is None:
             return
+        # 分段按钮按住/连点会连发好几条 segment，旧代码会连开好几个文件。
+        # 1 秒内只认一次，重启期间也不接受新请求。
+        if self._pending_restart or self._stopping:
+            return
+        now = time.monotonic()
+        if now - self._last_segment_at < 1.0:
+            return
+        self._last_segment_at = now
         self._pending_restart = True
         self.pipeline.send_event(Gst.Event.new_eos())
         GLib.timeout_add(1200, self._restart_if_needed)

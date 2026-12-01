@@ -52,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--region", default="", help=argparse.SUPPRESS)
     parser.add_argument("--state", default="", help=argparse.SUPPRESS)
     parser.add_argument("--border", default="1", help=argparse.SUPPRESS)
+    parser.add_argument("--x11-scale", default="", help=argparse.SUPPRESS)
     return parser
 
 

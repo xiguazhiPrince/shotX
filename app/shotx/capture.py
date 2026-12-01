@@ -126,7 +126,10 @@ class CaptureService:
     def ensure_session(self, cursor_mode: int,
                        callback: Callable[[str | None], None]) -> None:
         """确保有一个可用会话；``callback(error or None)``。"""
-        if self.session is not None and (self.session_cursor == cursor_mode or self.pinned_for_recording):
+        # 注意：不要因为 pinned_for_recording 就无条件复用。
+        # 截图会话是"隐藏光标 + 可能只共享一块屏"，录制直接复用会取不到画面、
+        # 或者录不到光标。光标模式不一致时必须重新要一次会话。
+        if self.session is not None and self.session_cursor == cursor_mode:
             self._reset_idle()
             callback(None)
             return

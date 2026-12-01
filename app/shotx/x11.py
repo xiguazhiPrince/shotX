@@ -100,6 +100,14 @@ class X11:
             self._atoms[name] = int(self.lib.XInternAtom(self.display, name.encode(), 0))
         return self._atoms[name]
 
+    def screen_size(self) -> tuple[int, int]:
+        """X11 屏幕像素尺寸。"""
+        screen = int(self.lib.XDefaultScreen(self.display))
+        return (
+            int(self.lib.XDisplayWidth(self.display, screen)),
+            int(self.lib.XDisplayHeight(self.display, screen)),
+        )
+
     def close(self) -> None:
         if self.display:
             try:
@@ -232,6 +240,47 @@ class X11:
         except Exception as exc:
             log.warning("设置输入穿透失败：%s", exc)
             return False
+
+
+def xwayland_scale(logical_size: tuple[int, int]) -> tuple[float, float]:
+    """XWayland 像素 / Gtk 逻辑像素。
+
+    GNOME 开了缩放时，XWayland 的根窗口比逻辑桌面大（本机 4096×1440 的逻辑桌面
+    对应 8192×2880 的 X 屏幕，正好 2 倍）。HUD、贴图这些用 X11 定位的窗口如果直接拿
+    逻辑坐标去 move，就会落在一半的位置、甚至是另一块屏上。
+    """
+    logical_width, logical_height = logical_size
+    if logical_width <= 0 or logical_height <= 0:
+        return (1.0, 1.0)
+    conn = None
+    try:
+        conn = X11()
+        width, height = conn.screen_size()
+    except Exception:
+        return (1.0, 1.0)
+    finally:
+        if conn is not None:
+            conn.close()
+    return (width / logical_width, height / logical_height)
+
+
+def logical_desktop_size() -> tuple[int, int]:
+    """当前逻辑桌面（Gtk 坐标）的宽高。"""
+    try:
+        from gi.repository import Gdk
+
+        display = Gdk.Display.get_default()
+        if display is None:
+            return (0, 0)
+        monitors = display.get_monitors()
+        width = height = 0
+        for index in range(monitors.get_n_items()):
+            geometry = monitors.get_item(index).get_geometry()
+            width = max(width, geometry.x + geometry.width)
+            height = max(height, geometry.y + geometry.height)
+        return (width, height)
+    except Exception:
+        return (0, 0)
 
 
 def x11_env() -> dict:

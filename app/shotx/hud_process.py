@@ -94,9 +94,11 @@ class DashBorder(Gtk.Widget):
 
 class Hud:
     def __init__(self, region: tuple[int, int, int, int], monitor_size: tuple[int, int],
-                 show_border: bool = True) -> None:
+                 show_border: bool = True, x11_scale: tuple[float, float] = (1.0, 1.0)) -> None:
         self.x, self.y, self.width, self.height = region
         self.monitor_w, self.monitor_h = monitor_size
+        # Gtk 逻辑坐标 → XWayland 像素。GNOME 缩放时不是 1，X11 的 move 必须自己换。
+        self.scale_x, self.scale_y = x11_scale
         self.paused = False
         self.elapsed = 0
         self.x11 = None
@@ -137,7 +139,11 @@ class Hud:
             self.x11.set_window_type(xid, "_NET_WM_WINDOW_TYPE_UTILITY")
             self.x11.set_skip_taskbar(xid)
             self.x11.set_above(xid, True)
-            self.x11.move_resize(xid, self.x, self.y, self.width, self.height)
+            self.x11.move_resize(
+                xid,
+                round(self.x * self.scale_x), round(self.y * self.scale_y),
+                round(self.width * self.scale_x), round(self.height * self.scale_y),
+            )
             self.x11.set_input_passthrough(xid)
         except Exception:
             log.exception("录制边框 X11 初始化失败")
@@ -225,6 +231,10 @@ class Hud:
 
     def _place_bar(self) -> bool:
         width, height = self.bar_window.get_width(), self.bar_window.get_height()
+        if width <= 0 or height <= 0:
+            # 刚 map 时还没分配尺寸，等一下再摆，否则会算出 0 宽然后被 clamp 到屏幕边角
+            GLib.timeout_add(120, self._place_bar)
+            return False
         x = self.x + (self.width - width) // 2
         y = self.y + self.height + 16
         if y + height > self.monitor_h - 12:
@@ -242,7 +252,7 @@ class Hud:
             self.x11.set_window_type(xid, "_NET_WM_WINDOW_TYPE_UTILITY")
             self.x11.set_skip_taskbar(xid)
             self.x11.set_above(xid, True)
-            self.x11.move(xid, x, y)
+            self.x11.move(xid, round(x * self.scale_x), round(y * self.scale_y))
             self._bar_xid = xid
         except Exception:
             log.exception("控制条 X11 初始化失败")
@@ -257,7 +267,10 @@ class Hud:
         self._bar_x = int(self._drag_origin[0] + ox)
         self._bar_y = int(self._drag_origin[1] + oy)
         if self.x11 and getattr(self, "_bar_xid", 0):
-            self.x11.move(self._bar_xid, self._bar_x, self._bar_y)
+            self.x11.move(
+                self._bar_xid,
+                round(self._bar_x * self.scale_x), round(self._bar_y * self.scale_y),
+            )
 
     def _bar_drag_end(self, *_args) -> None:
         self._drag_origin = None
@@ -332,10 +345,20 @@ def run_hud_process(args) -> int:
     except ValueError:
         region = (100, 100, 640, 360)
 
+    # 传进来的是 Gtk 逻辑坐标；窗口尺寸交给 Gtk 自己按缩放处理，
+    # 只有"用 X11 原始调用挪窗口"那几步需要换算成 XWayland 像素。
+    try:
+        scale_parts = [float(v) for v in str(getattr(args, "x11_scale", "")).split(",")]
+        scale_x, scale_y = (scale_parts[0], scale_parts[1]) if len(scale_parts) == 2 else (1.0, 1.0)
+    except ValueError:
+        scale_x, scale_y = 1.0, 1.0
+
     display = Gdk.Display.get_default()
     monitor_size = (1920, 1080)
     if display is not None:
         monitors = display.get_monitors()
+        # Gdk 的显示器矩形已经是逻辑坐标（X11 后端会自己按缩放折算），
+        # 和 region 同一套坐标系，直接比。
         px, py = region[0] + 1, region[1] + 1
         for index in range(monitors.get_n_items()):
             geometry = monitors.get_item(index).get_geometry()
@@ -344,7 +367,8 @@ def run_hud_process(args) -> int:
                 break
 
     load_css()
-    hud = Hud(region, monitor_size, str(getattr(args, "border", "1")) != "0")
+    hud = Hud(region, monitor_size, str(getattr(args, "border", "1")) != "0",
+              x11_scale=(scale_x, scale_y))
     if hud.border_window is not None:
         hud.border_window.present()
     hud.bar_window.present()
