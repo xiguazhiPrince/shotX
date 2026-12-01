@@ -176,8 +176,10 @@ class RecordService:
 
     def _on_frames(self, frames, error: str | None) -> None:
         if error or not frames:
+            log.warning("录制框选失败：%s", error or "没有画面")
             self.app.toast(f"无法框选录制区域：{error or '没有画面'}")
             return
+        log.info("录制框选：收到 %d 块屏幕画面", len(frames))
         from .overlay import OverlaySession
 
         self.overlay = OverlaySession(
@@ -193,12 +195,17 @@ class RecordService:
 
     def _on_region_chosen(self, image, monitor, region: Rect, action: str) -> None:
         self.overlay = None
+        log.info("录制选区：action=%s monitor=%s region=%s", action,
+                 getattr(monitor, "index", None), region)
         if action != "record" or region is None:
+            log.info("录制选区被放弃（action=%s）", action)
             return
         self._begin_region(monitor, region)
 
     # -- 选区录制 -------------------------------------------------------
     def _begin_region(self, monitor: MonitorInfo, region: Rect) -> None:
+        log.info("请求录制会话：monitor=%s scale=%s region=%s", monitor.index,
+                 monitor.scale, region)
         self.is_window_source = False
         self.app.toast("正在申请录制权限…")
         self.show_border = not (region.x == 0 and region.y == 0
@@ -211,12 +218,14 @@ class RecordService:
 
     def _on_session(self, session, error: str | None) -> None:
         if error or session is None:
+            log.warning("无法开始录制：%s", error or "屏幕流未就绪")
             self.state = "idle"
             self.app.toast(f"无法开始录制：{error or '屏幕流未就绪'}")
             self.app.capture.release_from_recording()
             return
         self.session = session
         self._match_stream()
+        log.info("录制会话就绪：stream=%s fd=%s", self.stream, getattr(session, "fd", None))
         if self.stream is None:
             self._abort("没有找到对应屏幕的画面流")
             return
@@ -302,6 +311,13 @@ class RecordService:
             pass
 
     def _start(self) -> None:
+        log.info(
+            "开始录制：stream=%s node=%s session_fd=%s region=%s",
+            self.stream,
+            getattr(self.stream, "node_id", None),
+            getattr(self.session, "fd", None),
+            self.region,
+        )
         if (self.stream is None or self.session is None
                 or self.stream.node_id < 0 or self.session.fd is None):
             self._abort("画面流不可用")
@@ -372,7 +388,7 @@ class RecordService:
             except ValueError as exc:
                 self._abort(str(exc))
                 return
-            log.debug("录制管线：%s", description)
+            log.info("录制管线：%s", description)
             try:
                 pipeline = Gst.parse_launch(description)
             except GLib.Error as exc:
@@ -381,6 +397,7 @@ class RecordService:
                 continue
             bus = pipeline.get_bus()
             self.bus_watch = bus.add_watch(GLib.PRIORITY_DEFAULT, self._on_bus_message)
+            self._install_caps_probe(pipeline)
             pipeline.set_state(Gst.State.PLAYING)
             self.pipeline = pipeline
             self.mic_enabled = bool(attempt_sources)
@@ -388,6 +405,37 @@ class RecordService:
             GLib.timeout_add(300, self._watch_pipeline_state)
             return
         self._abort(f"无法创建录制管线：{last_error}")
+
+    def _install_caps_probe(self, pipeline) -> None:
+        """把第一帧的真实尺寸记下来。
+
+        portal 报的流尺寸在缩放屏上可能是逻辑像素，而实际 buffer 是物理像素；
+        不把这件事记下来，裁剪算错时只能靠猜。
+        """
+        source = pipeline.get_by_name("src")
+        pad = source.get_static_pad("src") if source is not None else None
+        if pad is None:
+            return
+
+        def on_buffer(_pad, info):
+            caps = _pad.get_current_caps()
+            if caps is not None:
+                structure = caps.get_structure(0)
+                ok_w, width = structure.get_int("width")
+                ok_h, height = structure.get_int("height")
+                if ok_w and ok_h:
+                    log.info(
+                        "录制首帧：buffer=%d×%d，portal 报的流=%s×%s，monitor=%s×%s@%s",
+                        width, height,
+                        getattr(self.stream, "width", "?"),
+                        getattr(self.stream, "height", "?"),
+                        getattr(self.monitor, "width", "?"),
+                        getattr(self.monitor, "height", "?"),
+                        getattr(self.monitor, "scale", "?"),
+                    )
+            return Gst.PadProbeReturn.REMOVE
+
+        pad.add_probe(Gst.PadProbeType.BUFFER, on_buffer)
 
     def _watch_pipeline_state(self) -> bool:
         if self.pipeline is None:
@@ -480,6 +528,7 @@ class RecordService:
                 GLib.idle_add(self.stop)
             elif command == "segment":
                 GLib.idle_add(self.new_segment)
+        log.warning("HUD 进程已退出：returncode=%s", self.hud.poll() if self.hud else None)
 
     def _send_hud_state(self) -> None:
         if self.hud is None or self.hud.stdin is None:
@@ -603,6 +652,7 @@ class RecordService:
         self.overlay_paused = False
         files = [path for path in self.files if path.exists()]
         self.files = []
+        log.info("录制结束：%d 个文件，%d 字节", len(files), sum(p.stat().st_size for p in files))
         if files:
             total = sum(path.stat().st_size for path in files)
             names = "、".join(path.name for path in files[:3])
@@ -631,6 +681,7 @@ class RecordService:
         self._finalize_stop()
 
     def _abort(self, message: str) -> None:
+        log.warning("录制中止：%s", message)
         self.app.toast(message)
         self.state = "stopping"
         self._finalize_stop()

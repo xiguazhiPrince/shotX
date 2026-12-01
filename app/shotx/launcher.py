@@ -19,10 +19,29 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 
 from .cli import parse
 from .log import setup_logging
 from .paths import Paths
+
+
+def _install_excepthooks(logger) -> None:
+    """把没被接住的异常也写进日志。
+
+    界面回调（GTK 信号、GLib 定时器）里抛异常时，Python 只会打到 stderr；
+    从应用菜单启动时那里是黑洞，现场就变成"点了没反应，日志里什么都没有"。
+    """
+
+    def handle(exc_type, exc, tb) -> None:
+        if issubclass(exc_type, KeyboardInterrupt):
+            return
+        logger.error("未捕获的异常", exc_info=(exc_type, exc, tb))
+
+    sys.excepthook = handle
+    threading.excepthook = lambda args: handle(
+        args.exc_type, args.exc_value, args.exc_traceback
+    )
 
 
 def _needs_portal(args) -> bool:
@@ -40,7 +59,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"无法创建配置目录：{exc}", file=sys.stderr)
         return 1
     args, _unknown = parse(argv[1:])
-    setup_logging(paths.log_file, debug=args.debug or os.environ.get("SHOTX_DEBUG") == "1")
+    logger = setup_logging(paths.log_file, debug=args.debug or os.environ.get("SHOTX_DEBUG") == "1")
+    _install_excepthooks(logger)
 
     from . import APP_NAME, APP_VERSION
 

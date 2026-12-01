@@ -100,7 +100,7 @@ def build_description(*, fd: int | None, node_id: int,
         raise ValueError("帧率无效")
 
     video = (
-        f"pipewiresrc fd={int(fd)} path={int(node_id)} do-timestamp=true "
+        f"pipewiresrc name=src fd={int(fd)} path={int(node_id)} do-timestamp=true "
         "! queue max-size-buffers=3 leaky=downstream "
         "! videoconvert "
     )

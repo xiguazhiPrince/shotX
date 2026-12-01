@@ -66,7 +66,7 @@ class DescriptionTests(unittest.TestCase):
         self.assertIn("matroskamux", desc)
         self.assertNotIn("mp4mux", desc)
         self.assertNotIn("h264parse", desc)
-        self.assertIn("pipewiresrc fd=12 path=34", desc)
+        self.assertIn("pipewiresrc name=src fd=12 path=34", desc)
         self.assertIn("width=1920,height=1080", desc)
         self.assertIn("framerate=60/1", desc)
         self.assertIn("x264enc", desc)
