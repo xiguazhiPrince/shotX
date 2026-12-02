@@ -26,7 +26,7 @@ gi、整套 GStreamer 插件一起塞进沙箱，包体直接上到两三百 MB�
 ### 产物
 
 ```
-dist/shotx_0.9.0_all.deb     # 92 KB，Architecture: all，装一次全平台通用
+dist/shotx_0.9.1_all.deb     # 92 KB，Architecture: all，装一次全平台通用
 dist/SHA256SUMS
 ```
 
@@ -60,7 +60,7 @@ dist/SHA256SUMS
 只用 `tarfile` + `ar` + `dpkg-deb`：
 
 ```bash
-./packaging/build_deb.py          # → dist/shotx_0.9.0_all.deb
+./packaging/build_deb.py          # → dist/shotx_0.9.1_all.deb
 ./packaging/check_deb.py          # 校验：清单、权限、元数据、import、selftest
 ```
 
@@ -81,7 +81,7 @@ dist/SHA256SUMS
 ### 安装 / 卸载
 
 ```bash
-sudo apt install ./dist/shotx_0.9.0_all.deb   # apt 会自动补齐依赖
+sudo apt install ./dist/shotx_0.9.1_all.deb   # apt 会自动补齐依赖
 sudo apt remove shotx
 ```
 
@@ -108,9 +108,9 @@ rm -f ~/.local/share/applications/io.github.shotx.ShotX.desktop
 
 ```bash
 dpkg-buildpackage -us -uc -b        # 需要 dpkg-dev + debhelper + dh-python
-lintian ../shotx_0.9.0_all.changes
+lintian ../shotx_0.9.1_all.changes
 debuild -S -sa                      # 打源码包传 Launchpad
-dput ppa:<你的账号>/shotx ../shotx_0.9.0_source.changes
+dput ppa:<你的账号>/shotx ../shotx_0.9.1_source.changes
 ```
 
 CI 里已经跑这条路径（`.github/workflows/package.yml`），本机不装 debhelper
@@ -205,7 +205,7 @@ finish-args:
 
 ```bash
 # Ubuntu / Debian
-sudo apt install ./shotx_0.9.0_all.deb
+sudo apt install ./shotx_0.9.1_all.deb
 shotx --selftest
 ```
 
@@ -216,8 +216,8 @@ shotx --selftest
 推一个 `v*` 标签，GitHub Actions 会自动跑完测试、打两个包、校验、发 Release：
 
 ```bash
-git tag v0.9.0
-git push origin v0.9.0
+git tag v0.9.1
+git push origin v0.9.1
 ```
 
 发布前会依次卡这几道关，任何一道不过都不会发：
@@ -233,8 +233,8 @@ Release 里挂的资产：`shotx_<版本>_all.deb`、`SHA256SUMS`、`.changes`�
 预发布用 `~`，不要用连字符 —— native 包的版本里不能有连字符：
 
 ```bash
-# 版本号写 0.9.0~rc1，tag 也写 v0.9.0~rc1，会自动标成 Pre-release
-git tag v0.9.0~rc1
+# 版本号写 0.9.1~rc1，tag 也写 v0.9.1~rc1，会自动标成 Pre-release
+git tag v0.9.1~rc1
 ```
 
 想重发同一个版本，直接删 Release 和 tag 再推一次比较省事；改版本号更干净。

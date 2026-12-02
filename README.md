@@ -40,14 +40,14 @@ python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gst'
 
 ```bash
 # 从 Releases 页面下载 shotx_<版本>_all.deb，然后：
-sudo apt install ./shotx_0.9.0_all.deb
+sudo apt install ./shotx_0.9.1_all.deb
 ```
 
 会自动补齐 GTK4 / PyGObject / GStreamer 等依赖，装完从应用菜单启动即可。
 自己从源码打包：
 
 ```bash
-./packaging/build_deb.py   # → dist/shotx_0.9.0_all.deb
+./packaging/build_deb.py   # → dist/shotx_0.9.1_all.deb
 ./packaging/check_deb.py   # 校验清单、依赖、元数据与自检
 ```
 

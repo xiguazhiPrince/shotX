@@ -46,6 +46,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.1" date="2026-12-02">
+      <description>
+        <p>录屏修复：会话复用、管线启动检测、缩放屏裁剪、窗口录制自动裁剪、HUD 定位。</p>
+        <p>「最近保存」现在也收录屏。</p>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-11-30" type="development">
       <description>
         <p>首个公开版本：截图、标注、贴图置顶、录屏、快捷键与托盘。</p>

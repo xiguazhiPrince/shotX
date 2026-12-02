@@ -7,6 +7,6 @@
 APP_ID = "io.github.shotx.ShotX"
 APP_NAME = "定格 ShotX"
 APP_SHORT_NAME = "ShotX"
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.9.1"
 
 __all__ = ["APP_ID", "APP_NAME", "APP_SHORT_NAME", "APP_VERSION"]
