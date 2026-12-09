@@ -6,6 +6,41 @@ from shotx.capture import CaptureService
 from shotx.model import MonitorInfo, StreamInfo
 
 
+class AuthorizationTimeoutTests(unittest.TestCase):
+    """等授权不能无限等：对话框没出现时，必须在可控时间里把控制权还回去。"""
+
+    def test_timeout_cancels_pending_sequence(self):
+        class FakeSequence:
+            def __init__(self):
+                self.running = True
+                self.cancelled = False
+
+            def cancel(self):
+                self.cancelled = True
+                self.running = False
+
+        import shotx.capture as capture_module
+        from types import SimpleNamespace
+
+        service = CaptureService.__new__(CaptureService)
+        service._pending_sequence = FakeSequence()
+        service._authorization_watchdog = 0
+        service._waiting_cb = None
+        service._idle_id = 0
+        service.session = None
+        called = []
+        # 不碰真实 GLib 定时器：直接调超时处理
+        original_remove = capture_module.GLib.source_remove
+        capture_module.GLib.source_remove = lambda _id: True
+        try:
+            service._on_authorization_timeout(lambda msg: called.append(msg))
+        finally:
+            capture_module.GLib.source_remove = original_remove
+        self.assertTrue(service._pending_sequence.cancelled)
+        self.assertEqual(called, [])
+
+
+
 def monitor(index, x, y, w=2560, h=1440, scale=1.0):
     return MonitorInfo(index=index, name=f"M{index}", x=x, y=y, width=w, height=h, scale=scale)
 

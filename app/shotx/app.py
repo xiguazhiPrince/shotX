@@ -276,6 +276,9 @@ class ShotXApp(Gtk.Application):
     def _grab_monitors(self, mode: str = "screen") -> bool:
         if self.capture is None:
             return False
+        # 每次截图都是新的一轮：上一轮可能已经用过兜底，这里必须清零，
+        # 否则第二次截图失败时会直接报错、再也走不到兜底。
+        self._fallback_tried = False
         # 提示改成「每次都要说」，而不是只在首次：GNOME 只在部分情况下弹系统对话框
         # （开着自动恢复、或者系统记得上一块屏），这时候没提示用户会以为程序卡住了，
         # 因为他根本没机会勾外接屏。
@@ -288,8 +291,12 @@ class ShotXApp(Gtk.Application):
 
     def _on_screen_captured(self, frames, error: str | None) -> None:
         if error or not frames:
-            self.notify("整屏截图失败", error or "没有拿到画面")
-            self.toast(f"整屏截图失败：{error or '没有拿到画面'}")
+            if getattr(self, "_fallback_tried", False):
+                self.notify("整屏截图失败", error or "没有拿到画面")
+                self.toast(f"整屏截图失败：{error or '没有拿到画面'}")
+                return
+            self._fallback_tried = True
+            self._fallback_capture("screen", error)
             return
         self.config.config.permissions.screenshot_ok = True
         self.config.save()
@@ -316,10 +323,30 @@ class ShotXApp(Gtk.Application):
             self.notify("整屏截图完成", message)
         self._refresh_ui()
 
+    def _fallback_capture(self, mode: str, error: str | None) -> None:
+        """系统共享那条路走不通时，改用系统截图接口抓整张桌面再按屏幕切开。
+
+        这条路不需要用户在「共享屏幕」对话框里点任何东西，代价是 125% 缩放的屏
+        会按物理像素放大，所以只能当兜底。
+        """
+        if self.capture is None:
+            return
+        if error:
+            log.warning("屏幕共享不可用，改用系统截图兜底：%s", error)
+            self.toast("共享屏幕没谈成，改用系统截图兜底…")
+        if mode == "screen":
+            self.capture.fallback_screenshot(self._on_screen_captured)
+        else:
+            self.capture.fallback_screenshot(self._on_monitors_captured)
+
     def _on_monitors_captured(self, frames, error: str | None, preselect: dict | None = None) -> None:
         if error or not frames:
-            self.notify("截图失败", error or "没有拿到画面")
-            self.toast(f"截图失败：{error or '没有拿到画面'}")
+            if getattr(self, "_fallback_tried", False):
+                self.notify("截图失败", error or "没有拿到画面")
+                self.toast(f"截图失败：{error or '没有拿到画面'}")
+                return
+            self._fallback_tried = True
+            self._fallback_capture("area", error)
             return
         self.config.config.permissions.screenshot_ok = True
         self.config.save()

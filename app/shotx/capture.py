@@ -50,6 +50,11 @@ log = get_logger("capture")
 
 IDLE_CLOSE_SECONDS = 90
 
+# 系统选择框（GNOME 的「共享屏幕」）没有回应时，最多等这么久就放弃这一次申请。
+# 实测：对话框是不是会出现、出在哪个显示器、有没有抢到焦点，全看 mutter 当时的心情；
+# 万一它开在用户看不见的地方、或者被别的东西挡住了，界面不能永远卡在「正在申请」。
+AUTHORIZATION_TIMEOUT_SECONDS = 60
+
 
 class CaptureError(RuntimeError):
     pass
@@ -66,6 +71,7 @@ class CaptureService:
         self.session_cursor = CURSOR_HIDDEN
         self.pinned_for_recording = False
         self._pending_sequence: ScreenCastSequence | None = None
+        self._authorization_watchdog = 0
         self._partial_notified = False
         # 「不带 token、让用户重新勾一遍」只生效一次：授权里少屏时自动用一次，
         # 之后再失败就是真的失败，不能一直弹对话框。
@@ -128,9 +134,31 @@ class CaptureService:
             self.close_session()
         return False
 
+    def _arm_authorization_watchdog(self, callback: Callable[[str], None]) -> None:
+        """盯着「已经在等授权」这件事，超时就告诉用户去哪儿自己授权。"""
+        self._disarm_authorization_watchdog()
+        self._authorization_watchdog = GLib.timeout_add_seconds(
+            AUTHORIZATION_TIMEOUT_SECONDS,
+            lambda: (self._on_authorization_timeout(callback), False)[1])
+
+    def _disarm_authorization_watchdog(self) -> None:
+        if self._authorization_watchdog:
+            GLib.source_remove(self._authorization_watchdog)
+            self._authorization_watchdog = 0
+
+    def _on_authorization_timeout(self, callback: Callable[[str], None]) -> None:
+        self._authorization_watchdog = 0
+        log.warning("等了 %d 秒还没拿到屏幕授权，放弃这一次", AUTHORIZATION_TIMEOUT_SECONDS)
+        if self._pending_sequence is not None and self._pending_sequence.running:
+            # cancel() 会自己回调，那边会把状态清干净
+            self._pending_sequence.cancel()
+            return
+        callback("等待屏幕授权超时")
+
     def close_session(self) -> None:
         if self.pinned_for_recording:
             return
+        self._disarm_authorization_watchdog()
         if self._pending_sequence is not None and self._pending_sequence.running:
             self._pending_sequence.cancel()
         self._pending_sequence = None
@@ -210,6 +238,7 @@ class CaptureService:
         self._notify_waiting("正在申请屏幕访问授权…")
 
         def done(result: StartResult) -> None:
+            self._disarm_authorization_watchdog()
             persist_unsupported = bool(self._pending_sequence
                                        and self._pending_sequence.persist_unsupported)
             self._pending_sequence = None
@@ -217,6 +246,7 @@ class CaptureService:
                 message = result.error or "无法访问屏幕"
                 if result.cancelled:
                     message = "已取消屏幕授权"
+                    self._reauthorize_once = True
                 log.warning("启动屏幕流失败：%s", message)
                 if result.streams:
                     # 取消时手里还有流：别白扔，先给能截的屏幕截，同时把空会话收拾干净
