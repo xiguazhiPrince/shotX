@@ -119,13 +119,21 @@ def _pipeline():
 
 
 def _portal_variants():
-    from .portal.screencast import select_sources_variant
+    from .portal.screencast import Stream, merge_streams, select_sources_variant
     from .portal.screenshot import screenshot_options
     from .portal.shortcuts import shortcuts_variant
 
     assert screenshot_options("t", False, True).get_type_string() == "a{sv}"
     assert select_sources_variant("t", 1, True, 2, 2).get_type_string() == "a{sv}"
     assert shortcuts_variant([("a", "b", "c")]).get_type_string() == "a(sa{sv})"
+
+    # 多次 SelectSources 凑齐所有屏幕：重复的流不能算新增，否则会一直问下去。
+    known: list = []
+    seen: set = set()
+    assert merge_streams(known, seen, [Stream(1, 0, 0, 2560, 1440)])
+    assert merge_streams(known, seen, [Stream(2, 2560, 0, 1920, 1080)])
+    assert len(known) == 2
+    assert not merge_streams(known, seen, [Stream(3, 0, 0, 2560, 1440)])
     return "Screenshot / ScreenCast / GlobalShortcuts"
 
 

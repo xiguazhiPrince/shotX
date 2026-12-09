@@ -276,7 +276,10 @@ class ShotXApp(Gtk.Application):
     def _grab_monitors(self, mode: str = "screen") -> bool:
         if self.capture is None:
             return False
-        self.notify("正在抓取画面…", "首次使用需要你在系统对话框里授权屏幕访问")
+        # 提示改成「每次都要说」，而不是只在首次：GNOME 只在部分情况下弹系统对话框
+        # （开着自动恢复、或者系统记得上一块屏），这时候没提示用户会以为程序卡住了，
+        # 因为他根本没机会勾外接屏。
+        self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
         if mode == "screen":
             self.capture.capture_monitors(self._on_screen_captured)
         else:

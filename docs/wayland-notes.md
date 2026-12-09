@@ -60,3 +60,30 @@ GlobalShortcuts 的 `Activated` 信号可能带 `activation_token`；覆盖层�
 
 没有 `libayatana-appindicator` 的 GI 绑定，直接用 Gio D-Bus 实现 StatusNotifierItem + DBusMenu。
 GNOME 需要 AppIndicators 扩展；watcher 不在线时应用照常运行，只是没有托盘图标。
+
+## 9. 多屏截图：为什么「一次请求」拿不全
+
+GNOME 50 的屏幕共享是「一个来源一个来源地给」的：
+
+- 系统对话框里用户只勾了一块屏时，`SelectSources(multiple=true)` 也只会回来一块流；
+- `org.freedesktop.portal.ScreenCast` 允许同一个 session 再调一次 `SelectSources` 换一个
+  `persist_mode`，GNOME 把不同 `persist_mode` 当作不同的「记忆栏」，只要有一栏记得就直接认领，
+  不会再弹对话框。**但 GNOME 50 只接受 `persist_mode=2`**，传 3 及以上会报
+  `InvalidArgument: Invalid persist mode 3`，这条路在本机走不通；
+- `restore_token` 记得是「对话框里那一次的选择」。实测：只点一块屏时，存下来的是那一块；
+  之后系统甚至会直接按这个 token 恢复，用户根本看不到对话框，也就没机会勾外接屏。
+
+所以 `ScreenCastSequence` 的做法是：先拿一块（带 token 恢复尽量不打扰），再换一个
+`persist_mode` 试着把剩下的屏自动补上；桌面不支持就收工，绝不让已拿到的流白丢。
+剩下那块屏只能靠用户当面勾：
+
+1. 系统开着「自动恢复屏幕共享」（GNOME ≥ 49 的
+   `org.gnome.desktop.interface enable-screencast-auto-restore`）时它不会弹框。
+   ShotX 在发现「授权里少了屏」时会把这一栏关掉，并提示用户；
+2. 关掉之后下一次截图会弹对话框，把两块屏都勾上，再点「共享」；
+3. 勾完之后 `restore_token` 记住的就是「两块屏」，以后就都对了。
+
+睡眠唤醒后还要特别注意：mutter 可能把监视器的编号顺序换掉（本机实测 eDP-1 跑到 x=2560、
+DP-1 跑到 x=0），缓存里的旧流会错配到另一块屏。所以每次截图前都用
+`CaptureService.session_covers()` 核对「覆盖到的屏幕」和「流坐标 vs 屏幕坐标」，
+对不上就重建，绝不拿旧布局的流去套新布局的屏幕。

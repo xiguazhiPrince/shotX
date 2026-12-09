@@ -46,6 +46,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.2" date="2026-12-09">
+      <description>
+        <p>多屏截图修复：外接屏不再「选不中」。</p>
+        <p>授权里少了屏幕时自动补申请、提示并重新勾选；屏幕重排后自动重建会话。</p>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-02">
       <description>
         <p>录屏修复：会话复用、管线启动检测、缩放屏裁剪、窗口录制自动裁剪、HUD 定位。</p>
