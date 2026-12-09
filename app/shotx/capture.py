@@ -115,49 +115,6 @@ class CaptureService:
             except Exception:
                 pass
 
-    # -- 系统设置 -------------------------------------------------------
-    SCREENCAST_ENABLE_SCHEMA = "org.gnome.desktop.interface"
-    SCREENCAST_ENABLE_KEY = "enable-screencast-auto-restore"
-
-    @staticmethod
-    def auto_restore_enabled() -> bool | None:
-        """GNOME 是否开着「系统会自动记住要共享哪些屏」。
-
-        GNOME ≥ 49 有 this key：开着的时候系统**不弹**选择对话框，直接按它记得的
-        那份授权恢复——记得的只有一块屏，外接屏就永远进不来。关掉它，每次截图都会
-        让用户当面勾一遍，虽然多一次点击，但不会再「莫名其妙只截到一块屏」。
-        读不到（不是 GNOME、或版本较老）时返回 ``None``。
-        """
-        try:
-            gi.require_version("Gio", "2.0")
-            from gi.repository import Gio
-            source = Gio.SettingsSchemaSource.get_default()
-            if source is None or not source.lookup(CaptureService.SCREENCAST_ENABLE_SCHEMA, True):
-                return None
-            settings = Gio.Settings.new(CaptureService.SCREENCAST_ENABLE_SCHEMA)
-            if CaptureService.SCREENCAST_ENABLE_KEY not in settings.list_keys():
-                return None
-            return bool(settings.get_boolean(CaptureService.SCREENCAST_ENABLE_KEY))
-        except Exception:
-            return None
-
-    @staticmethod
-    def set_auto_restore(enabled: bool) -> bool:
-        """把 GNOME 的「自动恢复屏幕共享授权」开关拨到 ``enabled``。"""
-        try:
-            gi.require_version("Gio", "2.0")
-            from gi.repository import Gio
-            settings = Gio.Settings.new(CaptureService.SCREENCAST_ENABLE_SCHEMA)
-            if CaptureService.SCREENCAST_ENABLE_KEY not in settings.list_keys():
-                return False
-            settings.set_boolean(CaptureService.SCREENCAST_ENABLE_KEY, bool(enabled))
-            Gio.Settings.sync()
-            log.info("已把 %s 设为 %s", CaptureService.SCREENCAST_ENABLE_KEY, enabled)
-            return True
-        except Exception as exc:
-            log.warning("修改自动恢复屏幕授权开关失败：%s", exc)
-            return False
-
     def _reset_idle(self) -> None:
         if self._idle_id:
             GLib.source_remove(self._idle_id)
@@ -277,22 +234,16 @@ class CaptureService:
             self._reset_idle()
             monitors = self.list_monitors()
             _, covered, missing = self.session_covers(result.streams, monitors)
-            if missing and not self._partial_notified and persist_unsupported \
-                    and self.auto_restore_enabled():
-                # 系统不让我们「自动补屏」，只能点名选屏。现在一定要提示用户：
-                # 系统把这两块屏记混了（记忆那一栏此时排在最前），关掉自动恢复
-                # 让对话框重新出来、点名勾选，才选得中外接屏。
+            if missing and not self._partial_notified and persist_unsupported:
+                # 系统不让程序自动补屏，只能人在对话框里勾。序列已经又申请了一轮；
+                # 这里把「少了哪块、下一步怎么做」讲明白，别让用户以为程序坏了。
                 log.warning("系统不支持自动补屏，需要用户点名重新勾选屏幕")
-                names = "、".join(monitors[i].name for i in sorted(missing) if 0 <= i < len(monitors))
-                given = monitors[0].name if monitors else "一块屏"
-                if self.set_auto_restore(False):
-                    message = (f"系统只给了 {given}，没给 {names}。已关掉系统的"
-                               f"「自动恢复屏幕共享」：下一次截图会弹出选择框，把两块屏都勾上就好了")
-                else:
-                    message = (f"系统只给了 {given}，没给 {names}：请在系统对话框里"
-                               f"把两块屏都勾选，再点「共享」")
+                names = "、".join(f"屏幕 {i + 1}（{monitors[i].name}）" for i in sorted(missing)
+                                  if 0 <= i < len(monitors))
                 self._partial_notified = True
-                self._notify_waiting(message)
+                self._notify_waiting(
+                    f"{names} 没有授权到。再按一次快捷键，在系统弹出的选择框里"
+                    f"把两块屏都勾上后点「共享」，以后就都对了")
             self._reauthorize_once = bool(missing)
             log.info("屏幕流已就绪：%s（覆盖屏幕 %s / 共 %d 块）",
                      [(s.node_id, s.width, s.height, s.x, s.y) for s in result.streams],
@@ -303,26 +254,18 @@ class CaptureService:
             callback(None)
 
     def _notify_partial(self, streams, monitors: list[MonitorInfo], missing: set[int]) -> None:
-        """授权里少了屏时提示一次，并顺手把 GNOME 的自动恢复关掉。"""
+        """授权里少了屏时提示一次，讲清楚缺哪块、下一步怎么勾。"""
         if self._partial_notified:
             return
         self._partial_notified = True
         names = "、".join(f"屏幕 {i + 1}（{monitors[i].name}）" for i in sorted(missing)
                          if 0 <= i < len(monitors))
         hint = ""
-        if len(streams) == 1 and self.auto_restore_enabled():
-            # 系统在按它记住的那一块屏自动恢复，用户根本没机会勾上其它的。
-            # 关掉它，下次截图会重新问一遍，再出现对话框时就能把两块都勾上。
-            if self.set_auto_restore(False):
-                hint = "；已关掉系统的「自动恢复屏幕共享」，下一次截图会重新问你选哪几块屏"
+        if len(streams) == 1:
+            # 只有一块：多半是系统按记住的那次直接恢复了，用户根本没看到选择框。
+            # 下一次申请不带 token，选择框会真的出现，当面勾全就好。
+            hint = "；下次按下快捷键会弹出选择框，把要截的屏都勾上"
         self._notify_waiting(f"{names} 没有拿到授权{hint}")
-
-        self._pending_sequence = self.screencast.start_sequence(
-            source_type=SOURCE_MONITOR,
-            restore_token=token,
-            cursor_mode=cursor_mode,
-            callback=done,
-        )
 
     # -- 抓帧 -----------------------------------------------------------
     def authorize(self, callback: Callable[[str | None], None]) -> None:

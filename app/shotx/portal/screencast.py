@@ -496,10 +496,11 @@ class ScreenCastSequence:
                 self._start()
                 return
         if is_unsupported_persist_mode(result.error):
-            # 这个桌面只支持 PERSISTENT 这一栏，不认「再开一栏记忆」。
-            # 不能丢掉已经拿到的屏幕，也不能一直往后退着跳过。
+            # 这个桌面只支持 PERSISTENT 那一栏，不认「再开一栏记忆」，也没法用
+            # 不同来源类型绕过（要么被拒，要么又是一个把用户卡住不放的选择框）。
+            # 手里的屏幕不能丢，直接收工；少的那块交给上层提示用户「全选再共享」。
             self.persist_unsupported = True
-            log.info("这个桌面的 portal 不支持额外的记忆栏，停止自动补屏")
+            log.warning("这个桌面的 portal 不支持额外的记忆栏，停止自动补屏")
             self._finish(self._result())
             return
         if used_token:

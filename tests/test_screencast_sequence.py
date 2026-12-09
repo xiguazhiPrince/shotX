@@ -205,13 +205,18 @@ class SequenceTests(unittest.TestCase):
         self.assertFalse(portal.starts[0].multiple)
 
     def test_unsupported_persist_mode_keeps_what_we_have(self):
-        """GNOME 50 只认 persist_mode=2：补屏那一步会被拒，但不能因此丢掉已拿到的屏。"""
+        """GNOME 50 只认 persist_mode=2：补屏被拒就收工，绝不能再弹第二轮对话框。
+
+        实测：被拒之后再申请一轮，mutter 会开一个默认就选中一块的对话框，
+        用户以为「没弹窗」，其实是那个窗口一直挂在那儿，接着他一直看到
+        「正在申请屏幕访问授权」。所以这里必须在被拒时立刻把已有的流交出去。
+        """
         portal = FakePortal()
         sequence, result = run(portal, [
             StartResult(ok=True, streams=[stream(1, 2560, 0)], restore_token="tok"),
             StartResult(error="org.freedesktop.portal.ScreenCast.SelectSources 失败："
                               "Invalid persist mode 3"),
-            # 拿到屏之后不该再问
+            # 不该再问一轮
             StartResult(ok=True, streams=[stream(2, 0, 0)]),
         ], restore_token="tok")
         self.assertEqual(len(portal.starts), 2)
