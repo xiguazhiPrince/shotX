@@ -97,6 +97,65 @@ class TriggerConversionTests(unittest.TestCase):
         self.assertEqual(cfgmod.from_portal_trigger("Print"), "Print")
         self.assertEqual(cfgmod.from_portal_trigger(""), "")
 
+    def test_chinese_locale_prefix_is_stripped(self):
+        """中文界面下 portal 返回「按 <Control><Alt>a」。
+
+        早期版本只剥英文的 "Press "，"按" 被当成键名的一部分写进配置，
+        得到 GTK 解析不了的 "按CTRL+ALT+a"，绑了等于没绑。
+        """
+        self.assertEqual(cfgmod.from_portal_trigger("按 <Control><Alt>a"), "CTRL+ALT+a")
+        self.assertEqual(cfgmod.from_portal_trigger("按 <Control><Alt>r"), "CTRL+ALT+r")
+        self.assertEqual(cfgmod.from_portal_trigger("按 Print"), "Print")
+        # 已经被写坏的历史配置也要能救回来
+        self.assertEqual(cfgmod.from_portal_trigger("按CTRL+ALT+a"), "CTRL+ALT+a")
+
+    def test_config_to_portal_trigger(self):
+        self.assertEqual(cfgmod.to_portal_trigger("CTRL+ALT+a"), "<Control><Alt>a")
+        # 大小写不敏感：portal 那边统一小写更稳
+        self.assertEqual(cfgmod.to_portal_trigger("CTRL+ALT+A"), "<Control><Alt>a")
+        self.assertEqual(cfgmod.to_portal_trigger("Print"), "Print")
+        self.assertEqual(cfgmod.to_portal_trigger("LOGO+SHIFT+s"), "<Shift><Super>s")
+        self.assertEqual(cfgmod.to_portal_trigger(""), "")
+
+    def test_unparsable_binding_is_rejected(self):
+        """界面文案混进键位时必须返回空串——不能让坏字符串流到桌面那边。"""
+        self.assertEqual(cfgmod.to_portal_trigger("按CTRL+ALT+a"), "")
+        self.assertEqual(cfgmod.to_portal_trigger("按 Ctrl + Alt + A"), "")
+        self.assertEqual(cfgmod.from_portal_trigger("按 Ctrl + Alt + A"), "CTRL+ALT+A")
+        self.assertEqual(cfgmod.to_portal_trigger("CTRL+CTRL+a"), "<Control>a")
+        self.assertEqual(cfgmod.from_portal_trigger("随便一段中文"), "")
+
+    def test_roundtrip_is_stable(self):
+        for binding in ("CTRL+ALT+a", "CTRL+ALT+SHIFT+r", "Print", "F5", "LOGO+s"):
+            with self.subTest(binding=binding):
+                portal = cfgmod.to_portal_trigger(binding)
+                self.assertTrue(portal)
+                self.assertEqual(cfgmod.from_portal_trigger(portal).upper(),
+                                 binding.upper())
+
+
+class HotkeyRepairTests(unittest.TestCase):
+    """坏掉的键位在加载时就要被治好，不能等绑定时才发现。"""
+
+    def test_localized_garbage_is_replaced_by_default(self):
+        cfg = cfgmod.config_from_dict({"hotkeys": {"bindings": {"capture.area": "随便一段中文"}}})
+        self.assertEqual(cfg.hotkeys.bindings["capture.area"],
+                         cfgmod.DEFAULT_BINDINGS["capture.area"])
+
+    def test_polluted_binding_is_cleaned(self):
+        cfg = cfgmod.config_from_dict(
+            {"hotkeys": {"bindings": {"capture.area": "按CTRL+ALT+a"}}})
+        self.assertEqual(cfg.hotkeys.bindings["capture.area"], "CTRL+ALT+a")
+
+    def test_empty_binding_means_disabled(self):
+        cfg = cfgmod.config_from_dict({"hotkeys": {"bindings": {"pin": ""}}})
+        self.assertEqual(cfg.hotkeys.bindings["pin"], "")
+
+    def test_auto_bind_defaults_to_true(self):
+        cfg = cfgmod.config_from_dict({})
+        self.assertTrue(cfg.hotkeys.auto_bind)
+        self.assertEqual(cfg.hotkeys.last_error, "")
+
 
 class ThemeConfigTests(unittest.TestCase):
     def test_theme_default_and_roundtrip(self):

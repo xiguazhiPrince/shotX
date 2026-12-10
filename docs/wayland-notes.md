@@ -97,3 +97,46 @@ GNOME 50 的屏幕共享是「一个来源一个来源地给」的：
 DP-1 跑到 x=0），缓存里的旧流会错配到另一块屏。所以每次截图前都用
 `CaptureService.session_covers()` 核对「覆盖到的屏幕」和「流坐标 vs 屏幕坐标」，
 对不上就重建，绝不拿旧布局的流去套新布局的屏幕。
+
+## 10. 全局快捷键「按下去没反应」的那个坑
+
+现象：前一天还好好的，第二天开机后按 `Ctrl+Alt+A` 什么都不发生，日志里也没有报错——
+因为**连绑定的尝试都没有**。
+
+链路是这样的：
+
+1. GNOME 的 GlobalShortcuts 是按「登录会话」绑的，所以每次启动都要重新
+   `CreateSession` + `BindShortcuts`；
+2. 早期版本在启动时用配置里的 `hotkeys.portal_session_ok` 当开关，
+   只有它为 `true` 才去绑定；
+3. 而 `hotkeys.portal_session_ok` 会被"绑定失败"回调写成 `false` 并落盘；
+4. 关键在这里：退出程序时 `ShortcutPortal.close()` 会取消在途请求，
+   `PortalRequest.cancel()` 以 `status=1 / 已取消` 回调回来，被上层当成了**用户拒绝授权**。
+   于是一次"退出时恰好有绑定在途"，就把这台机器上的快捷键永久的关掉了。
+
+修法（2026-12-10）：
+
+- `ShortcutPortal` 增加 `_closing` 旗子，自己关掉时不再向上报告失败；
+- `portal_session_ok` 只当"上次结果"用来显示状态，不再决定要不要尝试；
+  新增 `hotkeys.auto_bind` 记"用户的意愿"，只有在用户于系统对话框里**明确点取消**时才关掉它；
+- 用户取消和环境失败分开处理（`declined` 参数），环境问题下次启动照旧重试。
+
+顺带修的另一处：portal 给的触发描述是**界面文案**，中文界面下是「按 <Control><Alt>a」。
+早期只剥英文的 `Press `，「按」被当成键名一起写进配置，得到 `按CTRL+ALT+a`——
+`Gtk.accelerator_parse` 解析不了，再当 `preferred_trigger` 喂回去桌面就忽略它，
+绑上去也是空的。现在 `from_portal_trigger()` 按"第一个尖括号/第一个修饰键"定位加速器本体，
+`to_portal_trigger()` 反向输出 `<Control><Alt>a`，并且两头都校验键名必须是 ASCII；
+配置里已经写坏的值会在加载时自动治好（`config_from_dict()`）。
+
+排查这类问题的固定动作：
+
+```bash
+grep 快捷键 ~/.cache/shotx/shotx.log | tail          # 有没有"已绑定"、"绑定完成"
+gdbus call --session --dest org.freedesktop.DBus \
+  --object-path /org/freedesktop/DBus \
+  --method org.freedesktop.DBus.NameHasOwner io.github.shotx.ShotX   # 程序活着吗
+gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings  # 有没有走 GNOME 那条路
+```
+
+只有「快捷键已绑定」之后按下去才可能有用；如果没有这一行，先看 `hotkeys.auto_bind`
+是不是被关掉了。界面上「设置 › 快捷键」会把最后一次失败原因写出来。

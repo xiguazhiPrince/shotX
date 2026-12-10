@@ -14,7 +14,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio
 
-from .config import format_binding
+from .config import format_binding, to_portal_trigger
 from .log import get_logger
 from .paths import Paths
 
@@ -44,27 +44,11 @@ LABELS = {
 
 
 def _to_gsettings(binding: str) -> str:
-    mods = []
-    key = ""
-    for part in (binding or "").split("+"):
-        upper = part.upper()
-        if upper == "CTRL":
-            mods.append("<Control>")
-        elif upper == "ALT":
-            mods.append("<Alt>")
-        elif upper == "SHIFT":
-            mods.append("<Shift>")
-        elif upper == "LOGO":
-            mods.append("<Super>")
-        elif upper == "NUM":
-            mods.append("<Num>")
-        elif part:
-            key = part
-    if not key:
-        return ""
-    if len(key) == 1 and key.isalpha():
-        key = key.lower()
-    return "".join(mods) + key
+    """``CTRL+ALT+a`` → ``<Control><Alt>a``。
+
+    和 portal 的首选键位用同一套转换，避免两边对同一个键位有不同理解。
+    """
+    return to_portal_trigger(binding)
 
 
 def _path_for(action: str) -> str:

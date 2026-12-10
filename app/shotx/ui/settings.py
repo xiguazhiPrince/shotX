@@ -545,16 +545,20 @@ class SettingsPage:
             row.append(text(HOTKEY_LABELS.get(action, action), "small"))
             row.append(spacer())
             raw = live.get(action)
-            trigger = (from_portal_trigger(raw) if raw else
-                       self.ctx.config.config.hotkeys.bindings.get(action, ""))
+            trigger = ((from_portal_trigger(raw) if raw else "")
+                       or self.ctx.config.config.hotkeys.bindings.get(action, ""))
             row.append(keycaps(trigger))
             self.hotkey_rows.append(row)
         ok = self.ctx.config.config.hotkeys.portal_session_ok and bool(live)
         self.hotkey_status_label.set_text("已绑定" if ok else "未绑定")
-        self.hotkey_note.set_text(
-            "快捷键在本次登录内有效；注销或重启后会重新绑定。"
-            if ok else "还没有拿到系统绑定。点「修改」打开桌面快捷键设置并确认。"
-        )
+        last_error = self.ctx.config.config.hotkeys.last_error
+        if ok:
+            note = "快捷键在本次登录内有效；注销或重启后会重新绑定。"
+        elif last_error:
+            note = f"还没有拿到系统绑定：{last_error}。点「修改」重新申请。"
+        else:
+            note = "还没有拿到系统绑定。点「修改」打开桌面快捷键设置并确认。"
+        self.hotkey_note.set_text(note)
 
     def _configure_shortcuts(self) -> None:
         self.ctx.call("configure_shortcuts")

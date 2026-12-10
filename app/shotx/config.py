@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field, fields
 from datetime import datetime
@@ -51,32 +52,133 @@ HOTKEY_LABELS = {
 }
 
 
-def _normalize_binding(binding: str) -> str:
-    """把 ``ctrl+alt+a`` 规范成 ``CTRL+ALT+a``，方便比较和展示。"""
-    parts = [part.strip() for part in binding.split("+") if part.strip()]
+# 修饰键的各种写法 → 我们自己的一种写法。``<Control>`` 这类 portal/GTK 写法
+# 在下面 _ALIAS_TO_MODIFIER 里换成同一个名字，转回来时再用 _PORTAL_MODIFIERS。
+_ALIAS_TO_MODIFIER = {
+    "CTRL": "CTRL",
+    "CONTROL": "CTRL",
+    "PRIMARY": "CTRL",
+    "ALT": "ALT",
+    "MOD1": "ALT",
+    "SHIFT": "SHIFT",
+    "LOGO": "LOGO",
+    "SUPER": "LOGO",
+    "META": "LOGO",
+    "WIN": "LOGO",
+    "MOD4": "LOGO",
+    "NUM": "NUM",
+}
+_MODIFIER_ORDER = ("CTRL", "ALT", "SHIFT", "LOGO", "NUM")
+_PORTAL_MODIFIERS = {
+    "CTRL": "<Control>",
+    "ALT": "<Alt>",
+    "SHIFT": "<Shift>",
+    "LOGO": "<Super>",
+    "NUM": "<Num>",
+}
+
+# 合法的键名：单字符，或者 ``Print`` / ``F5`` / ``space`` 这类 ASCII 名字。
+# 中文界面里 portal 给的触发描述是「按 <Control><Alt>a」，如果翻译前缀被当成
+# 键名的一部分，转回来就得到「按CTRL+ALT+a」——GTK 解析不了，绑定时会被忽略，
+# 表现就是"快捷键看着在、按下去没反应"。所以这条规矩必须卡死。
+_KEY_PATTERN = re.compile(r"[A-Za-z0-9_\-]+")
+_ACCEL_TOKEN = re.compile(r"<[A-Za-z0-9_]+>")
+_MODIFIER_PREFIX = re.compile(
+    r"(?i)(?:ctrl|control|primary|alt|shift|super|logo|meta|win|num)\+"
+)
+
+
+def _split_binding(binding: str) -> tuple[list[str], str] | None:
+    """把 ``CTRL+ALT+a`` 拆成 ``([CTRL, ALT], a)``；不是我们能认的写法返回 ``None``。"""
+    text = (binding or "").strip()
+    if not text:
+        return None
+    parts = [part.strip() for part in text.split("+") if part.strip()]
     if not parts:
-        return ""
-    modifiers = {"CTRL", "ALT", "SHIFT", "LOGO", "NUM"}
-    out = []
+        return None
+    found: list[str] = []
     for part in parts[:-1]:
-        upper = part.upper()
-        out.append(upper if upper in modifiers else part)
-    out.append(parts[-1])
-    return "+".join(out)
+        modifier = _ALIAS_TO_MODIFIER.get(part.upper())
+        if modifier is None:
+            return None
+        if modifier not in found:
+            found.append(modifier)
+    key = parts[-1]
+    if not _KEY_PATTERN.fullmatch(key):
+        return None
+    ordered = [modifier for modifier in _MODIFIER_ORDER if modifier in found]
+    return ordered, key
+
+
+def _normalize_binding(binding: str) -> str:
+    """把 ``ctrl+alt+a`` 规范成 ``CTRL+ALT+a``，方便比较和展示。
+
+    认不出来的写法原样返回（去掉首尾空白），由 :func:`config_from_dict`
+    决定是否退回默认值——这样坏掉的配置不会被悄悄留着。
+    """
+    split = _split_binding(binding)
+    if split is None:
+        return (binding or "").strip()
+    modifiers, key = split
+    return "+".join(modifiers + [key])
 
 
 def from_portal_trigger(trigger: str) -> str:
-    """portal 的 ``Press <Control><Alt>a`` / ``CTRL+ALT+a`` → 配置写法。"""
-    text = (trigger or "").replace("Press ", "").strip()
-    for source, target in (
-        ("<Control>", "CTRL+"), ("<ctrl>", "CTRL+"),
-        ("<Alt>", "ALT+"), ("<alt>", "ALT+"),
-        ("<Shift>", "SHIFT+"), ("<shift>", "SHIFT+"),
-        ("<Super>", "LOGO+"), ("<super>", "LOGO+"),
-    ):
-        text = text.replace(source, target)
-    text = text.replace(" ", "")
-    return _normalize_binding(text)
+    """portal 给的触发描述 → 配置写法。
+
+    要处理的情况（同一个 portal 在不同语言下给的文本不一样）::
+
+        按 <Control><Alt>a      → CTRL+ALT+a
+        Press <Control><Alt>a   → CTRL+ALT+a
+        CTRL+ALT+A              → CTRL+ALT+A
+        Print                   → Print
+        按CTRL+ALT+a            → CTRL+ALT+a    （已经写坏的历史配置）
+
+    认不出来时返回空串，调用方据此退回默认键位。
+    """
+    text = (trigger or "").strip()
+    if not text:
+        return ""
+    # 「按 Ctrl + Alt + A」这种带空格的写法先收紧成「按 Ctrl+Alt+A」，
+    # 否则定位不到修饰键，只剩最后一个词 A。
+    text = re.sub(r"\s*\+\s*", "+", text)
+    token = _ACCEL_TOKEN.search(text)
+    if token:
+        # 有 <Control> 这种写法：从第一个尖括号开始，后面才是加速器本体
+        text = text[token.start():]
+    else:
+        modifier = _MODIFIER_PREFIX.search(text)
+        if modifier:
+            # 纯文字写法：掐掉「按 」/「Press 」这类翻译前缀
+            text = text[modifier.start():]
+        else:
+            # 没有修饰键，只剩一个键名（例如单独一个 Print）
+            words = [word for word in re.split(r"\s+", text) if word]
+            text = words[-1] if words else ""
+    text = re.sub(
+        r"<([A-Za-z0-9_]+)>",
+        lambda match: _ALIAS_TO_MODIFIER.get(match.group(1).upper(), match.group(1).upper()) + "+",
+        text,
+    )
+    normalized = _normalize_binding(text.replace(" ", ""))
+    if _split_binding(normalized) is None:
+        # 认不出来就明确说认不出来，让调用方退回默认值，别把原文再存回去
+        return ""
+    return normalized
+
+
+def to_portal_trigger(binding: str) -> str:
+    """配置写法 → portal / GTK 认得的加速器写法（``<Control><Alt>a``）。
+
+    认不出来返回空串——宁可这次不指定首选键位，也不要把坏字符串喂给桌面。
+    """
+    split = _split_binding(binding)
+    if split is None:
+        return ""
+    modifiers, key = split
+    if len(key) == 1 and key.isalpha():
+        key = key.lower()
+    return "".join(_PORTAL_MODIFIERS[modifier] for modifier in modifiers) + key
 
 
 def format_binding(binding: str) -> str:
@@ -142,6 +244,10 @@ class HotkeyConfig:
     bindings: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_BINDINGS))
     gnome_registered: bool = False
     portal_session_ok: bool = False
+    # 启动时要不要自动去申请绑定。它记的是"用户的意愿"，不是"上次的结果"：
+    # 上次的结果存在 portal_session_ok 里，只用来显示状态，不能拿来阻止下次尝试。
+    auto_bind: bool = True
+    last_error: str = ""
 
 
 @dataclass
@@ -202,11 +308,23 @@ def config_from_dict(data: dict[str, Any]) -> Config:
     # 补全新增的快捷键动作，避免旧配置里缺项
     for action, binding in DEFAULT_BINDINGS.items():
         cfg.hotkeys.bindings.setdefault(action, binding)
-    cfg.hotkeys.bindings = {
-        action: _normalize_binding(binding)
-        for action, binding in cfg.hotkeys.bindings.items()
-        if isinstance(binding, str)
-    }
+    repaired: dict[str, str] = {}
+    for action, binding in cfg.hotkeys.bindings.items():
+        if not isinstance(binding, str):
+            continue
+        text = binding.strip()
+        if not text:
+            # 用户主动清空 = 这个动作不要快捷键，别替他填回去
+            repaired[action] = ""
+            continue
+        # 顺手把历史坏值治好：早期版本会把界面文案「按」写进键位，
+        # 那种字符串桌面解析不了，绑了也等于没绑。
+        healed = from_portal_trigger(text)
+        if not healed:
+            log.warning("快捷键 %s 的值无法识别（%r），退回默认键位", action, binding)
+            healed = DEFAULT_BINDINGS.get(action, "")
+        repaired[action] = healed
+    cfg.hotkeys.bindings = repaired
     if cfg.capture.format not in FORMATS:
         cfg.capture.format = "png"
     if cfg.record.resolution not in ("native", "1080p", "720p"):

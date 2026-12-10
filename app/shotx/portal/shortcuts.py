@@ -56,13 +56,17 @@ class ShortcutPortal:
         self._subscriptions: list[int] = []
         self._pending: list[PortalRequest] = []
         self._bind_done: Callable[[list[BoundShortcut]], None] | None = None
-        self._bind_error: Callable[[str], None] | None = None
+        self._bind_error: Callable[[str, bool], None] | None = None
+        # 我们自己主动关闭（退出程序、换后端）时，在途请求会以「已取消」回调。
+        # 那不是失败，绝不能往上报告——否则上层会把"上次退出"记成"用户拒绝了授权"，
+        # 下一次启动就不再尝试绑定，表现就是"快捷键突然没反应"。
+        self._closing = False
 
     # -- 绑定 -----------------------------------------------------------
     def bind(self, requested: list[tuple[str, str, str]],
              on_activated: Callable[[str, str | None, int], None],
              on_bound: Callable[[list[BoundShortcut]], None],
-             on_error: Callable[[str], None]) -> None:
+             on_error: Callable[[str, bool], None]) -> None:
         """``requested`` 是 ``(动作 id, 描述, 首选键位)`` 列表。"""
         # 一个会话只能 Bind 一次；重新绑定时先关掉旧会话
         if self.session_handle:
@@ -74,6 +78,7 @@ class ShortcutPortal:
         self._activated_cb = on_activated
         self._bind_done = on_bound
         self._bind_error = on_error
+        self._closing = False
         self._subscribe_activated()
 
         def create_call(token: str) -> str:
@@ -86,8 +91,14 @@ class ShortcutPortal:
             return reply.unpack()[0]
 
         def created(result: PortalResult) -> None:
+            if self._closing:
+                return
             if not result.ok:
-                self._fail(result.error or "无法创建快捷键会话")
+                if result.cancelled:
+                    self._fail("你在系统对话框里取消了「绑定快捷键」，快捷键这次没生效",
+                               declined=True)
+                else:
+                    self._fail(result.error or "无法创建快捷键会话")
                 return
             self.session_handle = result.results.get("session_handle", "")
             if not self.session_handle:
@@ -113,8 +124,14 @@ class ShortcutPortal:
             return reply.unpack()[0]
 
         def bound(result: PortalResult) -> None:
+            if self._closing:
+                return
             if not result.ok:
-                self._fail(result.error or "绑定快捷键失败（系统可能拒绝了应用身份）")
+                if result.cancelled:
+                    self._fail("你在系统对话框里取消了「绑定快捷键」，快捷键这次没生效",
+                               declined=True)
+                else:
+                    self._fail(result.error or "绑定快捷键失败（系统可能拒绝了应用身份）")
                 return
             self.bound = parse_bound(result.results.get("shortcuts") or [])
             log.info("快捷键已绑定：%s", ", ".join(f"{b.action}={b.trigger}" for b in self.bound))
@@ -124,11 +141,18 @@ class ShortcutPortal:
         # 用户要在系统对话框里确认，给足时间
         self._pending.append(self.bus.request(method_call, bound, timeout=300))
 
-    def _fail(self, message: str) -> None:
+    def _fail(self, message: str, declined: bool = False) -> None:
+        """``declined`` 表示用户在系统对话框里明确点了取消，= 这次不要。
+
+        只有这种情况才该让上层关掉"下次自动重试"；环境问题留下的失败必须能重试。
+        """
+        if self._closing:
+            log.debug("绑定过程中被我们自己关掉了，不算失败：%s", message)
+            return
         self.last_error = message
         log.warning("快捷键后端失败：%s", message)
         if self._bind_error:
-            self._bind_error(message)
+            self._bind_error(message, declined)
 
     # -- 运行时 ---------------------------------------------------------
     def configure(self) -> None:
@@ -157,6 +181,8 @@ class ShortcutPortal:
             return reply.unpack()[0]
 
         def done(result: PortalResult) -> None:
+            if self._closing:
+                return
             if result.ok:
                 self.bound = parse_bound(result.results.get("shortcuts") or [])
                 if self._bind_done:
@@ -211,13 +237,18 @@ class ShortcutPortal:
             pass
 
     def _on_closed(self, *_args) -> None:
+        if self._closing:
+            return
         log.warning("快捷键会话被关闭（用户撤销授权？）")
         self.session_handle = ""
         self.bound = []
         if self._bind_error:
-            self._bind_error("快捷键授权已被撤销")
+            self._bind_error("快捷键授权已被撤销", False)
 
     def close(self) -> None:
+        # 先立旗子再取消：取消会把在途请求以「已取消」回调回来，
+        # 那一步不能当成"绑定失败"。
+        self._closing = True
         for request in self._pending:
             request.cancel()
         self._pending.clear()

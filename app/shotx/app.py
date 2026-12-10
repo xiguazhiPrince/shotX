@@ -18,7 +18,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk
 from . import APP_ID, APP_NAME, APP_VERSION
 from .capture import CaptureService
 from .cli import parse
-from .config import ConfigStore, from_portal_trigger
+from .config import ConfigStore, from_portal_trigger, to_portal_trigger
 from .context import AppContext
 from .export import ExportService
 from .log import get_logger, setup_logging
@@ -107,7 +107,7 @@ class ShotXApp(Gtk.Application):
         self._install_actions()
         self._restore_pins()
 
-        if self.config.config.hotkeys.portal_session_ok:
+        if self.config.config.hotkeys.auto_bind and self.config.config.hotkeys.backend != "gnome":
             GLib.idle_add(self.bind_shortcuts, True)
 
         if self.config.config.general.autostart:
@@ -620,26 +620,41 @@ class ShotXApp(Gtk.Application):
         def bound(items) -> None:
             if self.shortcuts is not None:
                 self.shortcuts.bound = items
-            self.config.config.hotkeys.portal_session_ok = bool(items)
-            self.config.config.hotkeys.backend = "portal"
+            hotkeys = self.config.config.hotkeys
+            hotkeys.portal_session_ok = bool(items)
+            hotkeys.backend = "portal"
+            hotkeys.auto_bind = True
+            hotkeys.last_error = ""
             for item in items:
-                if item.trigger:
-                    self.config.config.hotkeys.bindings[item.action] = from_portal_trigger(item.trigger)
+                # portal 给的是界面文案（中文界面下是「按 <Control><Alt>a」），
+                # 只有能转回合法键位时才回写；转不回来就保留原配置，免得越修越坏。
+                converted = from_portal_trigger(item.trigger)
+                if converted:
+                    hotkeys.bindings[item.action] = converted
             self.config.save()
+            log.info("快捷键绑定完成，生效 %s 个", len(items))
             if not silent:
                 self.toast("快捷键已绑定：" + "、".join(i.trigger or i.action for i in items))
             self._refresh_ui()
 
-        def failed(message: str) -> None:
-            self.config.config.hotkeys.portal_session_ok = False
+        def failed(message: str, declined: bool = False) -> None:
+            hotkeys = self.config.config.hotkeys
+            hotkeys.portal_session_ok = False
+            hotkeys.last_error = message
+            # 用户在系统对话框里点了取消 = 明确表示这次不要，
+            # 下次启动就别再拿对话框烦他；其余失败（portal 没起来、超时）
+            # 都是环境问题，下次启动必须重试，否则快捷键就永久罢工了。
+            hotkeys.auto_bind = not declined
             self.config.save()
+            log.warning("快捷键没能绑定：%s（下次启动%s自动重试）",
+                        message, "会" if hotkeys.auto_bind else "不会")
             if not silent:
                 self.toast(f"快捷键绑定失败：{message}")
             self._refresh_ui()
 
         requested = [
             (action, SHORTCUT_LABELS.get(action, action),
-             self.config.config.hotkeys.bindings.get(action, ""))
+             to_portal_trigger(self.config.config.hotkeys.bindings.get(action, "")))
             for action in SHORTCUT_LABELS
         ]
         self.shortcuts.bind(requested, activated, bound, failed)
@@ -657,6 +672,9 @@ class ShotXApp(Gtk.Application):
         self.config.config.hotkeys.backend = "gnome"
         self.config.config.hotkeys.gnome_registered = True
         self.config.config.hotkeys.portal_session_ok = False
+        # 用户明确选了系统快捷键这条路，就别在下次启动时又去申请 portal 会话
+        self.config.config.hotkeys.auto_bind = False
+        self.config.config.hotkeys.last_error = ""
         self.config.save()
         if conflicts:
             self.toast("已写入，但有冲突：" + "；".join(conflicts[:2]))
@@ -666,6 +684,11 @@ class ShotXApp(Gtk.Application):
 
     def configure_shortcuts(self) -> None:
         if self.shortcuts is None:
+            return
+        if not self.shortcuts.session_handle:
+            # 还没有会话时 ConfigureShortcuts 是空调用——点「修改」什么都不发生。
+            # 这种情况下用户的意图就是"帮我把快捷键弄好"，直接重新申请绑定。
+            self.bind_shortcuts()
             return
         self.shortcuts.configure()
         GLib.timeout_add_seconds(2, lambda: self.shortcuts.refresh() or False)
