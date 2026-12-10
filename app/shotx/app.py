@@ -260,7 +260,10 @@ class ShotXApp(Gtk.Application):
 
     # -- 截图 -----------------------------------------------------------
     def start_capture(self, mode: str = "area", delay: int | None = None) -> None:
+        log.info("start_capture：mode=%s delay=%s capture服务=%s", mode, delay,
+                 "已就绪" if self.capture is not None else "未就绪")
         if self.capture is None:
+            self.toast("截图服务还没准备好，请稍后再试")
             return
         if mode == "window":
             self.capture.capture_window(self._on_window_captured)
@@ -283,6 +286,9 @@ class ShotXApp(Gtk.Application):
         # （开着自动恢复、或者系统记得上一块屏），这时候没提示用户会以为程序卡住了，
         # 因为他根本没机会勾外接屏。
         self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
+        # 界面上的提示也要留痕，否则用户只能说「卡在正在申请」，日志里却什么都没有
+        log.info("开始截图：mode=%s", mode)
+        self.toast("正在向系统申请屏幕访问（最多等 10 秒，超时会改用系统截图）")
         if mode == "screen":
             self.capture.capture_monitors(self._on_screen_captured)
         else:

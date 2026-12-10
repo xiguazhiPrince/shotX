@@ -50,10 +50,10 @@ log = get_logger("capture")
 
 IDLE_CLOSE_SECONDS = 90
 
-# 系统选择框（GNOME 的「共享屏幕」）没有回应时，最多等这么久就放弃这一次申请。
-# 实测：对话框是不是会出现、出在哪个显示器、有没有抢到焦点，全看 mutter 当时的心情；
-# 万一它开在用户看不见的地方、或者被别的东西挡住了，界面不能永远卡在「正在申请」。
-AUTHORIZATION_TIMEOUT_SECONDS = 60
+# 等系统「共享屏幕」对话框最多这么久。实测 GNOME 50 的对话框读起来很慢：
+# 用户当面点选也要 34 秒，如果一直等下去界面就一直显示「正在申请屏幕访问授权」。
+# 10 秒还没结果就放弃这条路，改用系统截图兜底——那条路 0.6 秒就能拿到两块屏。
+AUTHORIZATION_TIMEOUT_SECONDS = 10
 
 
 class CaptureError(RuntimeError):
@@ -72,6 +72,7 @@ class CaptureService:
         self.pinned_for_recording = False
         self._pending_sequence: ScreenCastSequence | None = None
         self._authorization_watchdog = 0
+        self._pending_cancelled = False
         self._partial_notified = False
         # 「不带 token、让用户重新勾一遍」只生效一次：授权里少屏时自动用一次，
         # 之后再失败就是真的失败，不能一直弹对话框。
@@ -148,9 +149,10 @@ class CaptureService:
 
     def _on_authorization_timeout(self, callback: Callable[[str], None]) -> None:
         self._authorization_watchdog = 0
-        log.warning("等了 %d 秒还没拿到屏幕授权，放弃这一次", AUTHORIZATION_TIMEOUT_SECONDS)
+        log.warning("等了 %d 秒还没拿到屏幕授权，改走兜底", AUTHORIZATION_TIMEOUT_SECONDS)
         if self._pending_sequence is not None and self._pending_sequence.running:
-            # cancel() 会自己回调，那边会把状态清干净
+            # cancel() 会自己回调，那边会把状态清干净（回调里带上「超时」标记）
+            self._pending_cancelled = True
             self._pending_sequence.cancel()
             return
         callback("等待屏幕授权超时")
@@ -239,6 +241,7 @@ class CaptureService:
 
         def done(result: StartResult) -> None:
             self._disarm_authorization_watchdog()
+            self._pending_cancelled = False
             persist_unsupported = bool(self._pending_sequence
                                        and self._pending_sequence.persist_unsupported)
             self._pending_sequence = None
@@ -247,6 +250,8 @@ class CaptureService:
                 if result.cancelled:
                     message = "已取消屏幕授权"
                     self._reauthorize_once = True
+                    if self._pending_cancelled:
+                        message = "系统共享授权没谈成，改用系统截图兜底"
                 log.warning("启动屏幕流失败：%s", message)
                 if result.streams:
                     # 取消时手里还有流：别白扔，先给能截的屏幕截，同时把空会话收拾干净
