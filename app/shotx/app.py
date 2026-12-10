@@ -930,6 +930,7 @@ class ShotXApp(Gtk.Application):
             "restore_token": bool(self.config.config.permissions.restore_token),
             "monitors": monitors,
             "tray_watcher": self.tray_available,
+            "window_picker": shell_picker.status(),
             "shortcuts": {
                 "backend": self.config.config.hotkeys.backend,
                 "portal_ok": self.config.config.hotkeys.portal_session_ok,
