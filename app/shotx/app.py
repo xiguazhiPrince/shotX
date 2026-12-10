@@ -769,13 +769,14 @@ class ShotXApp(Gtk.Application):
         return shell_picker.status()
 
     def enable_window_picker(self) -> str:
-        state = shell_picker.ensure()
+        state = shell_picker.ensure(persist=True)
         log.info("窗口识别扩展：%s", shell_picker.status_text(state))
         return state
 
     def _prepare_window_picker(self) -> bool:
         if shell_picker.is_gnome():
-            self.enable_window_picker()
+            state = shell_picker.ensure()
+            log.info("窗口识别扩展：%s", shell_picker.status_text(state))
         return False
 
     def _retry_tray(self) -> bool:

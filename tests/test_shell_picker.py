@@ -40,6 +40,17 @@ class ShellPickerTests(unittest.TestCase):
                       shell_picker.STATUS_UNSUPPORTED, shell_picker.STATUS_MISSING):
             self.assertTrue(shell_picker.status_text(state))
 
+    def test_merge_enabled_adds_and_unblocks(self):
+        enabled, disabled = shell_picker.merge_enabled(
+            ["a@example.com"], [shell_picker.EXT_UUID, "b@example.com"])
+        self.assertIn(shell_picker.EXT_UUID, enabled)
+        self.assertNotIn(shell_picker.EXT_UUID, disabled)
+        self.assertIn("b@example.com", disabled)
+        # 已经在启用列表里时不重复添加
+        enabled2, _ = shell_picker.merge_enabled(
+            [shell_picker.EXT_UUID], [])
+        self.assertEqual(enabled2.count(shell_picker.EXT_UUID), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

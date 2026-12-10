@@ -70,8 +70,9 @@ sudo apt install ./shotx_0.9.1_all.deb
 - `~/.local/share/icons/hicolor/scalable/apps/io.github.shotx.ShotX.svg`
 
 窗口悬停识别的 GNOME Shell 扩展随应用一起安装；第一次启动 ShotX 时会
-复制到 `~/.local/share/gnome-shell/extensions/` 并尝试启用。Wayland 下
-新装扩展有时要**注销重登一次**才会加载，设置 › 截图里能看到当前状态。
+复制到 `~/.local/share/gnome-shell/extensions/`、写进 GNOME 的扩展启用
+列表并尝试启用。Wayland 下新装扩展要**注销重登一次**才会被 Shell 扫描
+到，重登后会自动加载；设置 › 截图里能看到当前状态。
 
 GNOME 50 的 portal 要求 app id 与 desktop 条目一致，所以**请从应用菜单或 `~/.local/bin/shotx` 启动**；
 直接从源码目录用 `python3 -m shotx` 运行时，portal 可能把你识别成终端，快捷键会记错应用。

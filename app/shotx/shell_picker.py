@@ -31,6 +31,9 @@ STATUS_INACTIVE = "inactive"
 STATUS_UNSUPPORTED = "unsupported"
 STATUS_MISSING = "missing"
 
+ENABLED_KEY = "enabled-extensions"
+DISABLED_KEY = "disabled-extensions"
+
 STATUS_TEXT = {
     STATUS_READY: "已启用",
     STATUS_INACTIVE: "未启用（可能需要注销重登一次）",
@@ -123,6 +126,30 @@ def enable() -> bool:
         return False
 
 
+def merge_enabled(enabled: list[str], disabled: list[str]) -> tuple[list[str], list[str]]:
+    """返回把本扩展加入启用列表、并从禁用列表移除后的两份列表。"""
+    enabled = list(enabled)
+    disabled = [uuid for uuid in disabled if uuid != EXT_UUID]
+    if EXT_UUID not in enabled:
+        enabled.append(EXT_UUID)
+    return enabled, disabled
+
+
+def remember_enabled() -> None:
+    """写进 GNOME 的启用列表，下次登录由 Shell 自己加载。"""
+    try:
+        settings = Gio.Settings.new("org.gnome.shell")
+        enabled = list(settings.get_strv(ENABLED_KEY))
+        disabled = list(settings.get_strv(DISABLED_KEY))
+        new_enabled, new_disabled = merge_enabled(enabled, disabled)
+        if new_enabled != enabled:
+            settings.set_strv(ENABLED_KEY, new_enabled)
+        if new_disabled != disabled:
+            settings.set_strv(DISABLED_KEY, new_disabled)
+    except Exception as exc:
+        log.debug("写入扩展启用列表失败：%s", exc)
+
+
 def status() -> str:
     if not is_gnome():
         return STATUS_UNSUPPORTED
@@ -133,7 +160,7 @@ def status() -> str:
     return STATUS_INACTIVE
 
 
-def ensure() -> str:
+def ensure(*, persist: bool = False) -> str:
     """安装并尝试启用；返回当前状态，不阻塞太久。"""
     if not is_gnome():
         return STATUS_UNSUPPORTED
@@ -141,8 +168,13 @@ def ensure() -> str:
         return STATUS_MISSING
     if available():
         return STATUS_READY
+    fresh = not extension_dir().exists()
     if not install():
         return STATUS_MISSING
+    if fresh or persist:
+        # 新装或用户明确点「启用」：写进 GNOME 的启用列表，保证下次
+        # 登录 Shell 会自己加载，不依赖应用这次能不能把扩展叫醒。
+        remember_enabled()
     enable()
     return STATUS_READY if available() else STATUS_INACTIVE
 
