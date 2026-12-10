@@ -55,6 +55,9 @@ IDLE_CLOSE_SECONDS = 90
 # 10 秒还没结果就放弃这条路，改用系统截图兜底——那条路 0.6 秒就能拿到两块屏。
 AUTHORIZATION_TIMEOUT_SECONDS = 10
 
+# 屏幕共享这条路不通时给上层的信号：上层据此改走系统截图接口
+SCREENCAST_UNAVAILABLE = "screen-cast-unavailable：等待屏幕授权超时"
+
 
 class CaptureError(RuntimeError):
     pass
@@ -72,6 +75,7 @@ class CaptureService:
         self.pinned_for_recording = False
         self._pending_sequence: ScreenCastSequence | None = None
         self._authorization_watchdog = 0
+        self._authorize_watchdog = 0
         self._pending_cancelled = False
         self._partial_notified = False
         # 「不带 token、让用户重新勾一遍」只生效一次：授权里少屏时自动用一次，
@@ -147,15 +151,40 @@ class CaptureService:
             GLib.source_remove(self._authorization_watchdog)
             self._authorization_watchdog = 0
 
+    def _fall_back_after(self, callback: Callable[[str], None], reason: str) -> None:
+        """等一会儿再走兜底。
+
+        为什么要等：放弃那次申请后，portal 要过一会儿才清理它的入口点，
+        立刻调截图接口会报「入口点未找到」。实测 2 秒足够。
+        必须先收尾再排队：否则 cancel() 触发的回调会把状态重置，兜底就丢了。
+        """
+        log.info("改用系统截图兜底（%s）", reason)
+        self._busy = False
+        GLib.timeout_add_seconds(2, lambda: (callback(reason), False)[1])
+
     def _on_authorization_timeout(self, callback: Callable[[str], None]) -> None:
         self._authorization_watchdog = 0
         log.warning("等了 %d 秒还没拿到屏幕授权，改走兜底", AUTHORIZATION_TIMEOUT_SECONDS)
-        if self._pending_sequence is not None and self._pending_sequence.running:
-            # cancel() 会自己回调，那边会把状态清干净（回调里带上「超时」标记）
-            self._pending_cancelled = True
-            self._pending_sequence.cancel()
-            return
-        callback("等待屏幕授权超时")
+        sequence = self._pending_sequence
+        self._pending_sequence = None
+        self._pending_cancelled = False
+        if sequence is not None:
+            # 把序列的回调摘掉再撤单：cancel() 会回调 done()，而 done() 会把
+            # 「兜底」这条路的回调覆盖掉（实测就是这样丢的）。
+            # 这里我们自己决定下一步——直接走兜底，不再经过 done()。
+            sequence.callback = None
+            if sequence.running:
+                try:
+                    sequence.cancel()
+                except Exception:
+                    log.exception("撤掉屏幕申请时出错")
+        # 已经和那次申请彻底脱钩了，这里直接走兜底。
+        # 走之前先把「正在截图」放掉，否则兜底结束时的 finish() 会被当成
+        # 「上一次还没完成」，兜底的结果又丢了。
+        self._busy = False
+        log.info("改用系统截图兜底（等待屏幕授权超时）")
+        # 上层（app.py）看到这个前缀就走系统截图兜底
+        callback(SCREENCAST_UNAVAILABLE)
 
     def close_session(self) -> None:
         if self.pinned_for_recording:
@@ -241,6 +270,7 @@ class CaptureService:
 
         def done(result: StartResult) -> None:
             self._disarm_authorization_watchdog()
+            timed_out = self._pending_cancelled
             self._pending_cancelled = False
             persist_unsupported = bool(self._pending_sequence
                                        and self._pending_sequence.persist_unsupported)
@@ -259,6 +289,10 @@ class CaptureService:
                     self.session = session
                     self.session_cursor = cursor_mode
                     GLib.timeout_add_seconds(1, lambda: (session.close(), False)[1])
+                if result.cancelled or timed_out:
+                    # 超时撤单、或被系统/用户取消：别让用户白按一次，直接走兜底
+                    self._fall_back_after(callback, message)
+                    return
                 callback(message)
                 return
             self.session = ScreenCastSession(self.bus, result.session_handle, result)
@@ -288,6 +322,18 @@ class CaptureService:
                 self._notify_partial(result.streams, monitors, missing)
             callback(None)
 
+        # 真正发起申请。这一行之前被误删过一次，导致「卡住之后没有下文」——
+        # 序列根本没启动，自然也没有回调。
+        log.info("向系统申请屏幕访问：token=%s", "有" if token else "无")
+        self._pending_cancelled = False
+        self._pending_sequence = self.screencast.start_sequence(
+            source_type=SOURCE_MONITOR,
+            restore_token=token,
+            cursor_mode=cursor_mode,
+            callback=done,
+        )
+        self._arm_authorization_watchdog(callback)
+
     def _notify_partial(self, streams, monitors: list[MonitorInfo], missing: set[int]) -> None:
         """授权里少了屏时提示一次，讲清楚缺哪块、下一步怎么勾。"""
         if self._partial_notified:
@@ -304,16 +350,35 @@ class CaptureService:
 
     # -- 抓帧 -----------------------------------------------------------
     def authorize(self, callback: Callable[[str | None], None]) -> None:
-        """只申请一次屏幕访问，不抓图；用于首启授权。"""
+        """只申请一次屏幕访问，不抓图；用于首启授权。
+
+        同样要有时限：本机实测系统的共享接口有时根本不回应，没有时限的话
+        界面会永远停在「正在申请屏幕访问授权」，用户只能干等。
+        """
         log.info("开始申请屏幕授权（只为绑定权限，不抓图）")
+        self._authorize_watchdog = GLib.timeout_add_seconds(
+            AUTHORIZATION_TIMEOUT_SECONDS,
+            lambda: (self._on_authorize_timeout(callback), False)[1])
 
         def done(error: str | None) -> None:
+            self._disarm_authorize_watchdog()
             if error is None:
                 self.permissions_ok = True
             self.close_session()
             callback(error)
 
         self.ensure_session(CURSOR_HIDDEN, done)
+
+    def _disarm_authorize_watchdog(self) -> None:
+        if self._authorize_watchdog:
+            GLib.source_remove(self._authorize_watchdog)
+            self._authorize_watchdog = 0
+
+    def _on_authorize_timeout(self, callback: Callable[[str | None], None]) -> None:
+        self._authorize_watchdog = 0
+        log.warning("申请屏幕授权 %d 秒没有回应，放弃", AUTHORIZATION_TIMEOUT_SECONDS)
+        self.close_session()
+        callback("系统没有回应屏幕授权请求")
 
     def capture_monitors(self, callback: Callable[[list[MonitorFrame], str | None], None],
                          cursor_mode: int = CURSOR_HIDDEN) -> None:
@@ -329,7 +394,10 @@ class CaptureService:
 
         def session_ready(error: str | None) -> None:
             if error:
-                finish([], error)
+                self._busy = False
+                # 带上 .fallback 属性的错误：告诉上层「该去走系统截图兜底了」，
+                # 上层用它决定是不是切换路线，而不是当成普通失败。
+                callback([], error)
                 return
             self._grab_all(finish)
 

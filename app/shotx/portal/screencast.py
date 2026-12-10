@@ -398,6 +398,10 @@ class ScreenCastSequence:
         self.restore_token = restore_token or ""
         self._retried_without_token = False
         self.persist_unsupported = False
+        # 最近一次成功拿到的会话句柄和 PipeWire fd：最后交给上层时要用它抓帧，
+        # 否则会话是空的，抓帧会报「屏幕流尚未就绪」。
+        self.session_handle = ""
+        self.fd: int | None = None
         self.streams: list[Stream] = []
         # 见过的屏幕快照：portal 每轮可能重复给我们已经有的那块屏，只有真的多出
         # 一块从没见过的屏，才值得再问一次。
@@ -470,6 +474,10 @@ class ScreenCastSequence:
         if result.ok:
             if result.restore_token:
                 self.restore_token = result.restore_token
+            if result.session_handle and result.fd is not None:
+                # 新的会话句柄 + fd 取代旧的；旧的 fd 由平台自己回收
+                self.session_handle = result.session_handle
+                self.fd = result.fd
             if self._merge(result.streams):
                 log.debug("本轮拿到屏幕 %s，共 %d 块",
                           [(s.x, s.y, s.width, s.height) for s in result.streams], len(self.streams))
@@ -521,6 +529,8 @@ class ScreenCastSequence:
         streams = sorted(self.streams, key=lambda s: (s.y, s.x))
         return StartResult(ok=bool(streams), streams=streams,
                            restore_token=restore_token or self.restore_token,
+                           session_handle=self.session_handle,
+                           fd=self.fd,
                            error=None if streams else "没能拿到任何屏幕画面")
 
     def _finish(self, result: StartResult) -> None:
@@ -528,8 +538,12 @@ class ScreenCastSequence:
             return
         self._done = True
         self._current = None
+        callback = self.callback
+        if callback is None:
+            # 调用方已经决定不等结果了（比如超时后改走兜底），不要再回调
+            return
         try:
-            self.callback(result)
+            callback(result)
         except Exception:
             log.exception("screencast 序列回调异常")
 

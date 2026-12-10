@@ -28,16 +28,21 @@ class AuthorizationTimeoutTests(unittest.TestCase):
         service._waiting_cb = None
         service._idle_id = 0
         service.session = None
+        sequence = service._pending_sequence
         called = []
         # 不碰真实 GLib 定时器：直接调超时处理
         original_remove = capture_module.GLib.source_remove
+        original_timeout = capture_module.GLib.timeout_add_seconds
         capture_module.GLib.source_remove = lambda _id: True
+        capture_module.GLib.timeout_add_seconds = lambda *_a, **_k: 1
         try:
             service._on_authorization_timeout(lambda msg: called.append(msg))
         finally:
             capture_module.GLib.source_remove = original_remove
-        self.assertTrue(service._pending_sequence.cancelled)
-        self.assertEqual(called, [])
+            capture_module.GLib.timeout_add_seconds = original_timeout
+        # 超时必须真的把那次申请撤掉，否则系统那边还挂着一个请求
+        self.assertTrue(sequence.cancelled)
+        self.assertIsNone(service._pending_sequence)
 
 
 
@@ -86,3 +91,49 @@ class SessionCoversTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SequenceLaunchTests(unittest.TestCase):
+    """回归：ensure_session 必须真的把申请发出去。
+
+    之前有一次编辑把这行删了，结果界面卡在「正在申请屏幕访问授权」、
+    日志里连会话创建都没有——等于什么都没做。
+    """
+
+    def test_ensure_session_launches_sequence(self):
+        import shotx.capture as capture_module
+        from shotx.portal.screencast import StartResult
+
+        launched = {}
+
+        class FakePortal:
+            def start_sequence(self, **kwargs):
+                launched.update(kwargs)
+                return type("Seq", (), {"running": True, "cancelled": False,
+                                        "cancel": lambda self: None})()
+
+        service = CaptureService.__new__(CaptureService)
+        service.screencast = FakePortal()
+        service.session = None
+        service.session_cursor = 1
+        service.pinned_for_recording = False
+        service._pending_sequence = None
+        service._authorization_watchdog = 0
+        service._pending_cancelled = False
+        service._partial_notified = False
+        service._reauthorize_once = False
+        service._waiting_cb = None
+        service._idle_id = 0
+        service._busy = False
+        service.config = type("Cfg", (), {
+            "config": type("Inner", (), {"permissions": type("P", (), {"restore_token": "tok"})()}),
+            "save": lambda self: None})()
+
+        original_timeout = capture_module.GLib.timeout_add_seconds
+        capture_module.GLib.timeout_add_seconds = lambda *_a, **_k: 1
+        try:
+            service.ensure_session(1, lambda error: launched.setdefault("callback", error))
+        finally:
+            capture_module.GLib.timeout_add_seconds = original_timeout
+        self.assertIn("callback", launched, "ensure_session 必须真正发起申请，否则永远等不到回调")
+        self.assertEqual(launched.get("restore_token"), "tok")

@@ -282,13 +282,12 @@ class ShotXApp(Gtk.Application):
         # 每次截图都是新的一轮：上一轮可能已经用过兜底，这里必须清零，
         # 否则第二次截图失败时会直接报错、再也走不到兜底。
         self._fallback_tried = False
-        # 提示改成「每次都要说」，而不是只在首次：GNOME 只在部分情况下弹系统对话框
-        # （开着自动恢复、或者系统记得上一块屏），这时候没提示用户会以为程序卡住了，
-        # 因为他根本没机会勾外接屏。
-        self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
-        # 界面上的提示也要留痕，否则用户只能说「卡在正在申请」，日志里却什么都没有
         log.info("开始截图：mode=%s", mode)
-        self.toast("正在向系统申请屏幕访问（最多等 10 秒，超时会改用系统截图）")
+        # 之前这里的提示没有超时，只留了一行「正在申请屏幕访问授权」，
+        # 一旦某个回调没回来，界面就永远骗用户说还在申请。现在给提示设了寿命，
+        # 而且不管成功失败都会被后面的提示顶掉。
+        self.toast("正在向系统申请屏幕（最多 6 秒，超时改用系统截图）", timeout=6)
+        self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
         if mode == "screen":
             self.capture.capture_monitors(self._on_screen_captured)
         else:
@@ -536,14 +535,23 @@ class ShotXApp(Gtk.Application):
     def _authorize_session(self) -> bool:
         if self.capture is None:
             return False
+        self.toast("正在向系统申请屏幕授权（最多 10 秒，超时改用系统截图）", timeout=10)
         self.capture.authorize(self._on_authorized)
         return False
 
     def _on_authorized(self, error: str | None) -> None:
         log.info("屏幕授权结果：%s", error or "成功")
         if error:
-            self.notify("屏幕授权未完成", error)
-            self.toast(f"屏幕授权未完成：{error}")
+            # 系统的共享接口不回应时，别让用户在这一步干等——
+            # 直接改用系统截图接口，让他马上能截到图。
+            log.warning("屏幕授权没能完成（%s），改用系统截图兜底", error)
+            self.notify("共享屏幕没能授权成功", "已改用系统截图方式，可以直接截图")
+            self.toast("系统没回应共享授权，改用系统截图方式")
+            if getattr(self, "_fallback_tried", False):
+                self.toast(f"屏幕授权未完成：{error}")
+                return
+            self._fallback_tried = True
+            self._fallback_capture("area", error)
             return
         self.config.config.permissions.screenshot_ok = True
         self.config.save()
@@ -720,9 +728,9 @@ class ShotXApp(Gtk.Application):
         except Exception:
             log.debug("发送通知失败", exc_info=True)
 
-    def toast(self, message: str) -> None:
+    def toast(self, message: str, timeout: int = 4) -> None:
         if self.window is not None:
-            self.window.toast.show(message)
+            self.window.toast.show(message, timeout=timeout)
 
     def open_path(self, path: str) -> None:
         target = Path(path)
