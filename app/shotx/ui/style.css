@@ -527,6 +527,42 @@ window.overlay {
   color: @accent_ink;
 }
 
+popover.dark-popover {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+popover.dark-popover > contents {
+  background-color: @surface2;
+  border: 1px solid @line2;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+popover.dark-popover > arrow {
+  background-color: @surface2;
+  border: 1px solid @line2;
+}
+
+popover.dark-popover button.flat {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: @ink;
+}
+
+popover.dark-popover button.flat:hover {
+  background-color: @surface3;
+}
+
+popover.dark-popover button.flat:active {
+  background-color: @surface3;
+}
+
 window.pin-window {
   background-color: transparent;
 }

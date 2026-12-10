@@ -9,7 +9,7 @@ from gi.repository import Gdk, Gtk
 
 from ..config import format_binding
 from ..ui import icons
-from ..ui.widgets import color_box, dot, hbox, icon, spacer, text, vbox
+from ..ui.widgets import color_box, divider, dot, hbox, icon, spacer, text, vbox
 
 TOOLS = (
     ("pen", "画线", "pencil"),
@@ -27,38 +27,52 @@ COLORS = ("#000000", "#ff5f57", "#f5a524", "#ffd166", "#3ed598", "#5ca8ff", "#f2
 
 class TopBar:
     def __init__(self, monitors, on_mode, on_delay, on_record,
-                 on_help) -> None:
+                 on_help, window_tab: bool = True, delay: int = 0) -> None:
         self.on_mode = on_mode
         self.on_delay = on_delay
         self.monitors = monitors
+        self.delay = delay
         self.widget = hbox(6, "overlay-topbar")
         self.widget.set_margin_top(18)
         self.widget.set_halign(Gtk.Align.CENTER)
 
         self.tabs: dict[str, Gtk.Button] = {}
-        for key, label in (("area", "选区"), ("window", "窗口")):
+        tabs = [("area", "选区")]
+        # 截图不需要「窗口」：点了只是关掉覆盖层去弹系统窗口选择器。
+        # 录制还要用它选窗口，所以只在录制流程里保留。
+        if window_tab:
+            tabs.append(("window", "窗口"))
+        for key, label in tabs:
             button = self._tab(label)
             button.connect("clicked", lambda _b, k=key: self.on_mode(k))
             self.tabs[key] = button
             self.widget.append(button)
 
-        self.widget.append(self._separator())
-        self.delay_button = hbox(5)
+        # 延时发生在「按快捷键之后、冻结画面之前」。放进覆盖层里时，
+        # 它只能改下一次；菜单标题写清楚，免得以为这一次没生效。
+        self.delay_group = hbox(6)
+        self.delay_group.append(self._separator())
+        self.delay_button = Gtk.Button()
         self.delay_button.add_css_class("tab")
-        self.delay_button.append(icon("clock", "#9aa5b6", 13))
+        self.delay_button.set_tooltip_text("设置下一次截图的延时")
+        chip = hbox(5)
+        chip.append(icon("clock", "#9aa5b6", 13))
         self.delay_label = text("无延时", "caption")
-        self.delay_button.append(self.delay_label)
-        self.delay_button.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
-        gesture = Gtk.GestureClick.new()
-        gesture.connect("released", lambda *_a: self.on_delay())
-        self.delay_button.add_controller(gesture)
-        self.widget.append(self.delay_button)
+        chip.append(self.delay_label)
+        chip.append(icon("chevron-down", "#84909f", 11))
+        self.delay_button.set_child(chip)
+        self.delay_button.connect("clicked", lambda _b: self._toggle_delay_menu())
+        self.delay_group.append(self.delay_button)
+        self.widget.append(self.delay_group)
+        self.delay_popover = self._build_delay_menu()
+        self.delay_popover.set_parent(self.delay_button)
 
         self.widget.append(self._separator())
         self.hint = text("Enter 标注 · Esc 取消", "caption faint")
         self.widget.append(self.hint)
 
-        self.widget.append(self._separator())
+        self.record_group = hbox(6)
+        self.record_group.append(self._separator())
         record = hbox(5)
         record.add_css_class("chip")
         record.add_css_class("danger")
@@ -68,9 +82,49 @@ class TopBar:
         gesture = Gtk.GestureClick.new()
         gesture.connect("released", lambda *_a: on_record())
         record.add_controller(gesture)
-        self.record_widget = record
-        self.widget.append(record)
+        self.record_group.append(record)
+        self.widget.append(self.record_group)
+        self.set_delay(delay)
         self.set_mode("area", 0)
+
+    def _build_delay_menu(self) -> Gtk.Popover:
+        popover = Gtk.Popover()
+        popover.add_css_class("dark-popover")
+        box = vbox(2)
+        for edge in ("top", "bottom", "start", "end"):
+            getattr(box, f"set_margin_{edge}")(6)
+        box.set_size_request(190, -1)
+        box.append(text("下一次截图延时", "caption faint"))
+        self.delay_checks: dict[int, Gtk.Widget] = {}
+        for value, label in ((0, "无延时"), (3, "3 秒"), (5, "5 秒"), (10, "10 秒")):
+            button = Gtk.Button()
+            button.add_css_class("flat")
+            row = hbox(8)
+            row.append(text(label, "small"))
+            row.append(spacer())
+            check = icon("check", "#f5a524", 13)
+            check.set_visible(value == self.delay)
+            row.append(check)
+            button.set_child(row)
+            button.connect("clicked", lambda _b, v=value: self._choose_delay(v))
+            self.delay_checks[value] = check
+            box.append(button)
+        box.append(divider())
+        box.append(text("选延时后退出当前画面，下次按快捷键生效", "caption faint", wrap=True))
+        popover.set_child(box)
+        return popover
+
+    def _toggle_delay_menu(self) -> None:
+        if self.delay_popover.get_visible():
+            self.delay_popover.popdown()
+        else:
+            self.delay_popover.popup()
+
+    def _choose_delay(self, value: int) -> None:
+        self.delay_popover.popdown()
+        self.set_delay(value)
+        if self.on_delay:
+            self.on_delay(value)
 
     def _tab(self, label: str) -> Gtk.Button:
         button = Gtk.Button()
@@ -94,10 +148,16 @@ class TopBar:
         self.hint.set_text("Enter 标注 · Esc 取消" if screen >= 0 else "点击屏幕开始")
 
     def set_record_visible(self, visible: bool) -> None:
-        self.record_widget.set_visible(visible)
+        self.record_group.set_visible(visible)
+
+    def set_delay_visible(self, visible: bool) -> None:
+        self.delay_group.set_visible(visible)
 
     def set_delay(self, seconds: int) -> None:
+        self.delay = seconds
         self.delay_label.set_text("无延时" if seconds <= 0 else f"{seconds} 秒")
+        for value, check in self.delay_checks.items():
+            check.set_visible(value == seconds)
 
     def set_editing(self, editing: bool) -> None:
         self.hint.set_text("Ctrl+Z 撤销 · Enter 完成" if editing else "Enter 标注 · Esc 取消")
@@ -195,6 +255,7 @@ class Toolbar:
         self.opacity_button.add_css_class("tool")
         self.opacity_button.set_child(text(f"{int(self.opacity * 100)}%", "caption"))
         popover = Gtk.Popover()
+        popover.add_css_class("dark-popover")
         box = vbox(2)
         for value in (0.2, 0.35, 0.5, 0.7, 1.0):
             button = Gtk.Button(label=f"{int(value * 100)}%")

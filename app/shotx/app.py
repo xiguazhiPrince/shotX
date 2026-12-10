@@ -41,6 +41,10 @@ SHORTCUT_LABELS = {
     "capture.delay": "延时 3 秒截图",
 }
 
+# 延时截图时弹的通知要在抓屏前收掉，不然会被截进画面里。
+DELAY_NOTIFICATION_ID = "shotx-capture-delay"
+NOTICE_FADE_MS = 500
+
 
 class ShotXApp(Gtk.Application):
     def __init__(self, bus: PortalBus | None = None, registered: bool = False) -> None:
@@ -65,6 +69,7 @@ class ShotXApp(Gtk.Application):
         self.window_editor = None
         self.record_service = None
         self._activation_token: str | None = None
+        self._delay_source = 0
         self._pending_page: str | None = None
         self._retry_state: tuple | None = None
         self.tray_available = False
@@ -265,16 +270,37 @@ class ShotXApp(Gtk.Application):
         if self.capture is None:
             self.toast("截图服务还没准备好，请稍后再试")
             return
+        if self._delay_source:
+            # 延时还没到点：再按一次不应该再排一轮，否则会叠出两层覆盖层。
+            log.info("延时截图还没到点，忽略新的截图请求：mode=%s", mode)
+            return
         if mode == "window":
             self.capture.capture_window(self._on_window_captured)
             self.notify("正在等待系统窗口选择", "在系统对话框里点一个窗口即可")
             return
         delay = self.config.config.capture.delay_seconds if delay is None else delay
         if delay > 0:
-            self.notify(f"{delay} 秒后截图", "请把要截的画面切到前台")
-            GLib.timeout_add_seconds(delay, lambda: self._grab_monitors(mode) or False)
+            self.notify(f"{delay} 秒后截图", "请把要截的画面切到前台",
+                        notification_id=DELAY_NOTIFICATION_ID)
+            log.info("等待 %s 秒后截图：mode=%s", delay, mode)
+            hide_in = max(0, delay * 1000 - NOTICE_FADE_MS)
+            self._delay_source = GLib.timeout_add(
+                hide_in, self._hide_delay_notice, mode)
             return
         self._grab_monitors(mode)
+
+    def _hide_delay_notice(self, mode: str) -> bool:
+        self._delay_source = 0
+        # 自己的倒计时通知不能出现在截图里：先撤回，给桌面留出淡出时间。
+        self.withdraw_notification(DELAY_NOTIFICATION_ID)
+        self._delay_source = GLib.timeout_add(
+            NOTICE_FADE_MS, self._grab_after_delay, mode)
+        return False
+
+    def _grab_after_delay(self, mode: str) -> bool:
+        self._delay_source = 0
+        self._grab_monitors(mode)
+        return False
 
     def _grab_monitors(self, mode: str = "screen") -> bool:
         if self.capture is None:
@@ -752,12 +778,13 @@ class ShotXApp(Gtk.Application):
         return False
 
     # -- 通知 / 杂项 ----------------------------------------------------
-    def notify(self, title: str, body: str = "") -> None:
+    def notify(self, title: str, body: str = "",
+               notification_id: str | None = None) -> None:
         try:
             note = Gio.Notification.new(title)
             if body:
                 note.set_body(body)
-            self.send_notification(None, note)
+            self.send_notification(notification_id, note)
         except Exception:
             log.debug("发送通知失败", exc_info=True)
 

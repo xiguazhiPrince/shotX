@@ -201,6 +201,9 @@ class OverlayWindow(Gtk.Window):
             on_delay=self._on_delay,
             on_record=session.request_record,
             on_help=lambda: None,
+            # 「窗口」只在录制流程里有意义；截图的顶栏不再放这个入口。
+            window_tab=session.purpose == "record",
+            delay=self._config().capture.delay_seconds,
         )
         self.fixed.put(self.topbar.widget, 0, 18)
         self.topbar.set_mode("area", self.monitor.index)
@@ -225,6 +228,8 @@ class OverlayWindow(Gtk.Window):
             self.toolbar.set_record_mode(True)
             self.toolbar.set_primary_label("开始录制")
             self.topbar.set_record_visible(False)
+            # 录制有自己的倒计时；顶栏里的截图延时别误导人。
+            self.topbar.set_delay_visible(False)
             self.topbar.hint.set_text("框选录制区域 · Enter 开始")
         self.toolbar.widget.set_visible(False)
         self.fixed.put(self.toolbar.widget, 0, 0)
@@ -615,18 +620,18 @@ class OverlayWindow(Gtk.Window):
             self.topbar.set_mode("area", self.monitor.index)
             self.toolbar.widget.set_visible(self.selection is not None)
 
-    def _on_delay(self) -> None:
-        values = (0, 3, 5, 10)
-        current = self._config().capture.delay_seconds
-        try:
-            index = values.index(current)
-        except ValueError:
-            index = 0
-        new_delay = values[(index + 1) % len(values)]
-        self._config().capture.delay_seconds = new_delay
-        self.session.application.config.save()
-        self.topbar.set_delay(new_delay)
-        self.session.application.toast(f"下次截图延时 {new_delay} 秒" if new_delay else "已关闭截图延时")
+    def _on_delay(self, seconds: int) -> None:
+        changed = self._config().capture.delay_seconds != seconds
+        if changed:
+            self._config().capture.delay_seconds = seconds
+            self.session.application.config.save()
+        for window in self.session.windows:
+            window.topbar.set_delay(seconds)
+        if changed:
+            log.info("截图延时改为 %s 秒，从下一次截图开始生效", seconds)
+        # 延时只对下一次截图有效，当前这帧继续留着没有意义：选完就退出。
+        if seconds > 0 and self.session.purpose == "capture":
+            self.session.close()
 
     # -- 工具 -----------------------------------------------------------
     def _on_tool(self, tool: str) -> None:

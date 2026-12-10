@@ -159,6 +159,7 @@ class PinWindow:
         self.window.add_controller(keys)
 
         self.menu = Gtk.Popover()
+        self.menu.add_css_class("dark-popover")
         menu_box = vbox(2)
         for label, callback in (
             ("复制到剪贴板", self._copy),

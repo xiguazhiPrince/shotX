@@ -167,7 +167,7 @@ class HomePage:
         row.set_size_request(-1, 172)
         row.append(self._action_card(
             icon_name="camera", title="截图",
-            subtitle="选区、窗口、整屏 · 标注后复制、保存或贴到屏幕上",
+            subtitle="选区、整屏 · 标注后复制、保存或贴到屏幕上",
             binding=self.ctx.config.config.hotkeys.bindings.get("capture.area", ""),
             tone="accent", callback=lambda: self.ctx.call("capture_area"),
         ))
