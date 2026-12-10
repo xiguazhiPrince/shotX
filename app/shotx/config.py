@@ -109,6 +109,10 @@ class CaptureConfig:
     notify: bool = True
     delay_seconds: int = 0
     last_region: dict[str, int] | None = None
+    # 「共享屏幕」对话框在部分 GNOME 版本上一次只让勾一块屏，勾不全就截不到外接屏。
+    # 所以截图默认直接走系统截图接口（整桌面抓一张再切开），它不看系统脸色、
+    # 也不需要用户点任何东西；关掉这个开关才会去试共享屏幕那条路。
+    use_screenshot_api: bool = True
 
 
 @dataclass

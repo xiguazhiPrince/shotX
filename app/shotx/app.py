@@ -282,11 +282,21 @@ class ShotXApp(Gtk.Application):
         # 每次截图都是新的一轮：上一轮可能已经用过兜底，这里必须清零，
         # 否则第二次截图失败时会直接报错、再也走不到兜底。
         self._fallback_tried = False
-        log.info("开始截图：mode=%s", mode)
+
+        if self.config.config.capture.use_screenshot_api:
+            # 系统「共享屏幕」对话框在部分 GNOME 上只能勾一块屏，勾不全就永远
+            # 截不到另一块；系统截图接口一次给整张桌面，不用点任何东西。
+            # 所以默认就走它，共享屏幕那条路留作可选。
+            log.info("开始截图：mode=%s（走系统截图接口）", mode)
+            self._fallback_tried = True
+            self._fallback_capture(mode, None)
+            return False
+
+        log.info("开始截图：mode=%s（走共享屏幕）", mode)
         # 之前这里的提示没有超时，只留了一行「正在申请屏幕访问授权」，
         # 一旦某个回调没回来，界面就永远骗用户说还在申请。现在给提示设了寿命，
         # 而且不管成功失败都会被后面的提示顶掉。
-        self.toast("正在向系统申请屏幕（最多 6 秒，超时改用系统截图）", timeout=6)
+        self.toast("正在向系统申请屏幕（最多 10 秒，超时改用系统截图）", timeout=10)
         self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
         if mode == "screen":
             self.capture.capture_monitors(self._on_screen_captured)
