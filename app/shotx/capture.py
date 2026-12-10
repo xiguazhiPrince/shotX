@@ -305,6 +305,8 @@ class CaptureService:
     # -- 抓帧 -----------------------------------------------------------
     def authorize(self, callback: Callable[[str | None], None]) -> None:
         """只申请一次屏幕访问，不抓图；用于首启授权。"""
+        log.info("开始申请屏幕授权（只为绑定权限，不抓图）")
+
         def done(error: str | None) -> None:
             if error is None:
                 self.permissions_ok = True

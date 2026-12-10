@@ -528,6 +528,7 @@ class ShotXApp(Gtk.Application):
         )
 
     def authorize_capture(self) -> None:
+        log.info("start_capture：授权屏幕（走的是 authorize，不是截图）")
         self.show_window("home")
         # 先让控制中心拿到焦点，再发 portal 请求，系统授权框更容易挂在正确的应用上
         GLib.timeout_add(400, self._authorize_session)
@@ -539,6 +540,7 @@ class ShotXApp(Gtk.Application):
         return False
 
     def _on_authorized(self, error: str | None) -> None:
+        log.info("屏幕授权结果：%s", error or "成功")
         if error:
             self.notify("屏幕授权未完成", error)
             self.toast(f"屏幕授权未完成：{error}")
