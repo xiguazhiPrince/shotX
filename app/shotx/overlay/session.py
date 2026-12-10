@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import time
+from functools import lru_cache
 from typing import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 
 from ..geometry import (
     cursor_grab_zone,
@@ -25,10 +26,39 @@ from .loupe import LOUPE_SIZE, loupe_readout, make_loupe
 from .selection_view import SelectionView
 from .texture import texture_from_pil
 from .toolbar import Toolbar, TopBar
+from .picker import WindowPicker
 
 log = get_logger("overlay")
 
 MIN_SIZE = 8
+OVERLAY_TITLE = "shotx-selection-overlay"
+
+
+@lru_cache(maxsize=64)
+def _app_display_name(app_id: str) -> str:
+    if not app_id:
+        return "窗口"
+    try:
+        info = Gio.DesktopAppInfo.new(f"{app_id}.desktop")
+    except Exception:
+        info = None
+    if info is not None:
+        return info.get_display_name() or info.get_name() or app_id
+    # 有些发行版用 firefox_firefox.desktop 这类文件名，直接按 id 找不到；
+    # 再按 StartupWMClass 对一次。
+    try:
+        entries = Gio.DesktopAppInfo.get_all()
+    except Exception:
+        entries = []
+    wanted = app_id.lower()
+    for entry in entries:
+        entry_id = (entry.get_id() or "").removesuffix(".desktop")
+        wm_class = (entry.get_startup_wm_class() or "").lower()
+        if entry_id == app_id or wm_class == wanted:
+            return entry.get_display_name() or entry.get_name() or app_id
+    if "." not in app_id:
+        return app_id.replace("-", " ").replace("_", " ").title()
+    return app_id
 
 
 class OverlaySession:
@@ -47,6 +77,7 @@ class OverlaySession:
         self.purpose = purpose
         self.on_finish = on_finish
         self.preselect: dict | None = None
+        self.picker = WindowPicker() if purpose == "capture" else None
         self.on_window_mode = on_window_mode
         self.on_record = on_record
         self.on_opened = on_opened
@@ -174,16 +205,23 @@ class OverlayWindow(Gtk.Window):
         self.image = frame.image
         self.texture = texture_from_pil(self.image)
         self.selection: Rect | None = None
+        self.candidate: Rect | None = None
+        self.candidate_app = ""
+        self.candidate_title = ""
         self.snapped = False
         self.grab_mode: str | None = None
         self.drag_origin: tuple[float, float] | None = None
         self.selection_at_drag_start: Rect | None = None
         self.editor: AnnotationEditor | None = None
         self.mode = "select"
+        self._pick_source = 0
+        self._pick_seq = 0
+        self._drag_moved = False
 
         self.set_decorated(False)
         self.set_resizable(False)
         self.set_can_focus(True)
+        self.set_title(OVERLAY_TITLE)
         self.add_css_class("overlay")
         self.set_default_size(self.monitor.width, self.monitor.height)
 
@@ -245,7 +283,9 @@ class OverlayWindow(Gtk.Window):
         self.coord_chip = self._chip("")
         self.color_chip = self._chip("")
         self.status_chip = self._chip("")
-        for chip in (self.size_chip, self.coord_chip, self.color_chip, self.status_chip):
+        self.candidate_chip = self._chip("")
+        for chip in (self.size_chip, self.coord_chip, self.color_chip,
+                     self.status_chip, self.candidate_chip):
             chip.set_can_target(False)
         self.screen_label = text(f"屏幕 {self.monitor.index + 1} · {self.monitor.width} × {self.monitor.height}",
                                  "title")
@@ -322,6 +362,7 @@ class OverlayWindow(Gtk.Window):
         self.toolbar.widget.set_visible(active and self.selection is not None)
         self.screen_label.set_visible(not active)
         if not active:
+            self._clear_candidate()
             self.size_chip.set_visible(False)
             self.coord_chip.set_visible(False)
             self.color_chip.set_visible(False)
@@ -381,8 +422,10 @@ class OverlayWindow(Gtk.Window):
         if self.mode == "select":
             self._set_cursor(self._zone_at(x, y))
             self._update_pointer_tools(x, y)
+            self._schedule_window_pick(x, y)
 
     def _on_leave(self, _controller) -> None:
+        self._clear_candidate()
         self.view.set_pointer(None, None)
 
     def _overlaps_chrome(self, x: int, y: int) -> bool:
@@ -397,6 +440,7 @@ class OverlayWindow(Gtk.Window):
     def _set_chrome_hover(self, hover: bool) -> None:
         self._chrome_hover = hover
         if hover:
+            self._clear_candidate()
             self.loupe.set_visible(False)
             self.coord_chip.set_visible(False)
             self.color_chip.set_visible(False)
@@ -443,6 +487,7 @@ class OverlayWindow(Gtk.Window):
         if not self._active:
             self.session.activate(self.index)
             return
+        self._drag_moved = False
         self.drag_origin = (x, y)
         zone = self._zone_at(x, y)
         self.grab_mode = zone
@@ -456,6 +501,8 @@ class OverlayWindow(Gtk.Window):
     def _on_drag_update(self, _gesture, ox, oy) -> None:
         if self.mode == "edit" or not self.grab_mode or self.drag_origin is None:
             return
+        self._drag_moved = True
+        self._clear_candidate()
         sx, sy = self.drag_origin
         if self.grab_mode == "new":
             rect = Rect.from_points(sx, sy, sx + ox, sy + oy)
@@ -497,8 +544,116 @@ class OverlayWindow(Gtk.Window):
     def _on_click(self, _gesture, n_press, x, y) -> None:
         if not self._active or self.mode == "edit":
             return
+        if (n_press == 1 and not self._drag_moved and self.selection is None
+                and self.candidate is not None):
+            self._select_candidate()
+            return
         if n_press >= 2 and self.selection and self.selection.contains_point(x, y):
             self._export("pin")
+
+    # -- 窗口悬停识别 ---------------------------------------------------
+    def _schedule_window_pick(self, x: float, y: float) -> None:
+        if (self.session.picker is None or self.session.closed
+                or self.mode != "select" or self.selection is not None
+                or not self._active or self._chrome_hover):
+            self._clear_candidate()
+            return
+        self._pick_seq += 1
+        seq = self._pick_seq
+        if self._pick_source:
+            GLib.source_remove(self._pick_source)
+        self._pick_source = GLib.timeout_add(
+            60,
+            self._pick_at,
+            seq,
+            int(round(self.monitor.x + x)),
+            int(round(self.monitor.y + y)),
+        )
+
+    def _pick_at(self, seq: int, x: int, y: int) -> bool:
+        self._pick_source = 0
+        if (seq != self._pick_seq or self.session.picker is None
+                or self.session.closed or self.mode != "select"
+                or self.selection is not None or not self._active):
+            return False
+        self.session.picker.query(
+            x, y, lambda rect, app, title: self._on_pick(seq, rect, app, title))
+        return False
+
+    def _on_pick(self, seq: int, rect: Rect | None, app: str, title: str) -> None:
+        if (seq != self._pick_seq or self.session.picker is None
+                or self.session.closed or self.mode != "select"
+                or self.selection is not None or not self._active):
+            return
+        if rect is None:
+            self._clear_candidate()
+            return
+        local = Rect(
+            rect.x - self.monitor.x,
+            rect.y - self.monitor.y,
+            rect.width,
+            rect.height,
+        ).clamped(self.monitor.width, self.monitor.height)
+        if local.width < MIN_SIZE or local.height < MIN_SIZE:
+            self._clear_candidate()
+            return
+        self._set_candidate(local, app, title)
+
+    def _set_candidate(self, rect: Rect, app: str, title: str) -> None:
+        if self.session.picker is None or self.session.closed:
+            return
+        if (self.candidate is not None
+                and self.candidate.to_tuple() == rect.to_tuple()
+                and self.candidate_app == app
+                and self.candidate_title == title):
+            return
+        self.candidate = rect
+        self.candidate_app = app
+        self.candidate_title = title
+        self.view.set_candidate(rect)
+        self.candidate_chip.label.set_text(self._candidate_text())
+        self.candidate_chip.set_visible(self._active)
+        GLib.idle_add(self._reposition)
+
+    def _clear_candidate(self) -> None:
+        if self._pick_source:
+            GLib.source_remove(self._pick_source)
+            self._pick_source = 0
+        self._pick_seq += 1
+        had_candidate = self.candidate is not None
+        self.candidate = None
+        self.candidate_app = ""
+        self.candidate_title = ""
+        self.view.set_candidate(None)
+        self.candidate_chip.set_visible(False)
+        if had_candidate:
+            GLib.idle_add(self._reposition)
+
+    def _candidate_text(self) -> str:
+        if self.candidate is None:
+            return ""
+        name = _app_display_name(self.candidate_app)[:18]
+        title = " ".join((self.candidate_title or "").split())
+        if len(title) > 26:
+            title = title[:25] + "…"
+        parts = [name or "窗口"]
+        if title:
+            parts.append(title)
+        parts.append(f"{self.candidate.width} × {self.candidate.height}")
+        parts.append("单击选中")
+        return " · ".join(parts)
+
+    def _select_candidate(self) -> None:
+        rect = self.candidate
+        if rect is None or self.session.closed:
+            return
+        rect = rect.clamped(self.monitor.width, self.monitor.height)
+        self._clear_candidate()
+        self._set_selection(rect)
+        self._update_size_chip()
+        self.toolbar.widget.set_visible(True)
+        self.topbar.set_mode("area", self.monitor.index)
+        GLib.idle_add(self._reposition)
 
     def _on_scroll(self, _controller, dx, dy) -> bool:
         if self.selection is None or self.mode == "edit":
@@ -517,6 +672,8 @@ class OverlayWindow(Gtk.Window):
         return True
 
     def _set_selection(self, rect: Rect | None) -> None:
+        if rect is not None:
+            self._clear_candidate()
         self.selection = rect
         self.view.set_selection(rect)
         self.size_chip.set_visible(rect is not None and self._active)
@@ -527,6 +684,7 @@ class OverlayWindow(Gtk.Window):
 
     def clear_selection(self) -> None:
         """另一块屏幕开始新选区时，清掉这里的旧选区。"""
+        self._clear_candidate()
         if self.mode == "edit":
             self._exit_edit()
         self.selection = None
@@ -569,6 +727,9 @@ class OverlayWindow(Gtk.Window):
             return True
         if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             if self.selection is None:
+                if self.candidate is not None and self.mode == "select":
+                    self._select_candidate()
+                    self._enter_edit(self.toolbar.tool or "pen")
                 return True
             if self.session.purpose == "record":
                 self._export("record")
@@ -695,6 +856,7 @@ class OverlayWindow(Gtk.Window):
     def _enter_edit(self, tool: str) -> None:
         if self.selection is None or self.mode == "edit":
             return
+        self._clear_candidate()
         crop_rect = self.frame.crop_from_local(self.selection)
         base = self.image.crop((crop_rect.x, crop_rect.y, crop_rect.right, crop_rect.bottom))
         color = self._tool_color(tool)
@@ -806,6 +968,7 @@ class OverlayWindow(Gtk.Window):
         return False
 
     def _lay_out(self) -> None:
+        self._place_candidate_chip()
         if self.selection is None:
             self.size_chip.set_visible(False)
             return
@@ -835,6 +998,25 @@ class OverlayWindow(Gtk.Window):
         self.fixed.move(self.screen_label,
                         max(8, (width - label_width) // 2),
                         max(8, height // 2))
+
+    def _place_candidate_chip(self) -> None:
+        if (self.candidate is None or self.selection is not None
+                or self.mode != "select" or not self._active
+                or self._chrome_hover or self.session.closed):
+            self.candidate_chip.set_visible(False)
+            return
+        width, height = self.monitor.width, self.monitor.height
+        chip_width, chip_height = _measure(self.candidate_chip)
+        topbar_bottom = 80
+        if self._topbar_rect:
+            topbar_bottom = self._topbar_rect[1] + self._topbar_rect[3]
+        x = max(8, min(self.candidate.x, width - chip_width - 8))
+        y = self.candidate.y - chip_height - 8
+        if y < topbar_bottom + 8:
+            y = self.candidate.y + 8
+        y = max(8, min(y, height - chip_height - 8))
+        self.fixed.move(self.candidate_chip, x, y)
+        self.candidate_chip.set_visible(True)
 
     def _ensure_measured(self) -> None:
         # 工具栏在“选择/标注”两种模式下高度不同，每次布局都重新量一次

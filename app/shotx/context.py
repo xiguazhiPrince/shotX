@@ -41,6 +41,8 @@ class AppContext:
     write_gnome_shortcuts: Callable[..., None] | None = None
     configure_shortcuts: Callable[..., None] | None = None
     enable_tray: Callable[..., None] | None = None
+    window_picker_status: Callable[[], str] | None = None
+    enable_window_picker: Callable[[], str] | None = None
     open_path: Callable[[str], None] | None = None
     apply_theme: Callable[[], None] | None = None
     reveal_path: Callable[[str], None] | None = None

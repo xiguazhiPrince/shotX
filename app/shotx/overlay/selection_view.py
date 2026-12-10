@@ -36,6 +36,7 @@ class SelectionView(Gtk.Widget):
         self._width = width
         self._height = height
         self.selection: Rect | None = None
+        self.candidate: Rect | None = None
         self.pointer: tuple[float, float] | None = None
         self.active = True
         self.editing = False
@@ -47,6 +48,12 @@ class SelectionView(Gtk.Widget):
     # -- 状态 -----------------------------------------------------------
     def set_selection(self, selection: Rect | None) -> None:
         self.selection = selection
+        self.queue_draw()
+
+    def set_candidate(self, candidate: Rect | None) -> None:
+        if self.candidate == candidate:
+            return
+        self.candidate = candidate
         self.queue_draw()
 
     def set_pointer(self, x: float | None, y: float | None) -> None:
@@ -87,6 +94,13 @@ class SelectionView(Gtk.Widget):
             cross.line_to(x, height)
             snapshot.append_stroke(cross.to_path(), Gsk.Stroke.new(1.0),
                                    _rgba("#ffffff", 0.16))
+
+        if self.selection is None and self.candidate is not None and not self.candidate.is_empty():
+            candidate = Gsk.PathBuilder.new()
+            candidate.add_rect(_rect(self.candidate.x, self.candidate.y,
+                                     self.candidate.width, self.candidate.height))
+            snapshot.append_stroke(candidate.to_path(), Gsk.Stroke.new(1.2),
+                                   _rgba("#f5a524", 0.80))
 
         selection = self.selection
         if selection is None or selection.is_empty():

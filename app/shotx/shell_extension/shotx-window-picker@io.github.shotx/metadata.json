@@ -1,0 +1,8 @@
+{
+  "uuid": "shotx-window-picker@io.github.shotx",
+  "name": "ShotX 窗口识别",
+  "description": "为「定格 ShotX」提供光标下窗口的矩形、应用名和标题。",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/xiguazhiPrince/shotX",
+  "version": 1
+}

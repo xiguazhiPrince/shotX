@@ -106,6 +106,10 @@ cat <<MSG
 
 安装完成。
 
+窗口悬停识别的 GNOME Shell 扩展会在第一次启动 ShotX 时自动装到
+~/.local/share/gnome-shell/extensions/ 并尝试启用；Wayland 下新装扩展
+有时要注销重登一次才会加载，设置 › 截图里能看到状态。
+
   启动：${BIN}           （或从应用菜单打开「定格 ShotX」）
   后台：${BIN} --daemon
   诊断：${BIN} --diagnose

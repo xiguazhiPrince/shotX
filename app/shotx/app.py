@@ -15,7 +15,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
-from . import APP_ID, APP_NAME, APP_VERSION
+from . import APP_ID, APP_NAME, APP_VERSION, shell_picker
 from .capture import CaptureService
 from .cli import parse
 from .config import ConfigStore, from_portal_trigger, to_portal_trigger
@@ -111,6 +111,7 @@ class ShotXApp(Gtk.Application):
         self._build_context()
         self._install_actions()
         self._restore_pins()
+        GLib.idle_add(self._prepare_window_picker)
 
         if self.config.config.hotkeys.auto_bind and self.config.config.hotkeys.backend != "gnome":
             GLib.idle_add(self.bind_shortcuts, True)
@@ -149,6 +150,8 @@ class ShotXApp(Gtk.Application):
             write_gnome_shortcuts=self.write_gnome_shortcuts,
             configure_shortcuts=self.configure_shortcuts,
             enable_tray=self.enable_tray_extension,
+            window_picker_status=self.window_picker_status,
+            enable_window_picker=self.enable_window_picker,
             open_path=self.open_path,
             reveal_path=self.reveal_path,
             apply_theme=self.apply_theme,
@@ -760,6 +763,20 @@ class ShotXApp(Gtk.Application):
             self.toast(f"启用扩展失败：{exc.message}")
             return
         GLib.timeout_add_seconds(2, self._retry_tray)
+
+    # -- 窗口悬停识别 ---------------------------------------------------
+    def window_picker_status(self) -> str:
+        return shell_picker.status()
+
+    def enable_window_picker(self) -> str:
+        state = shell_picker.ensure()
+        log.info("窗口识别扩展：%s", shell_picker.status_text(state))
+        return state
+
+    def _prepare_window_picker(self) -> bool:
+        if shell_picker.is_gnome():
+            self.enable_window_picker()
+        return False
 
     def _retry_tray(self) -> bool:
         from .tray import Tray

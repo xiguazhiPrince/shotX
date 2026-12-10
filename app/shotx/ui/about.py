@@ -99,7 +99,7 @@ class AboutPage:
         body.append(text("Wayland 说明", "section"))
         for line in (
             "截图必须经过 xdg-desktop-portal 授权；第一次会弹出系统确认。",
-            "窗口取景由系统的窗口选择器完成，普通应用拿不到其他窗口的位置。",
+            "窗口悬停识别由随应用安装的 GNOME Shell 扩展提供；扩展未启用时，窗口截图仍走系统选择器。",
             "贴图置顶通过 XWayland 的 EWMH 置顶实现；如果桌面拒绝，窗口会显示「置顶受限」。",
             "录制用 PipeWire 取流，H.264 编码，输出 MP4。",
         ):

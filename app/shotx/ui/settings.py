@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, Gtk
 
+from .. import shell_picker
 from ..context import AppContext
 from ..config import HOTKEY_ACTIONS, HOTKEY_LABELS, format_binding, from_portal_trigger
 from ..naming import render_template
@@ -275,6 +276,24 @@ class SettingsPage:
                          "屏幕截图可以一次抓取所有屏幕，再在覆盖层里切换。", "caption faint", wrap=True))
         column.append(delay)
 
+        picker = card(padding=16, spacing=12)
+        body = card_body(picker)
+        row = hbox(10)
+        info = vbox(3)
+        info.set_hexpand(True)
+        info.append(text("窗口悬停识别", "small strong"))
+        info.append(text("鼠标停在窗口上直接选中整窗；需要 GNOME Shell 扩展",
+                         "caption faint", wrap=True))
+        row.append(info)
+        row.append(spacer())
+        self.picker_status = text(self._picker_status_text(), "caption faint")
+        row.append(self.picker_status)
+        row.append(labeled_button("启用 / 检查", "focus", self._enable_picker, "ghost"))
+        body.append(row)
+        body.append(text("只在 GNOME 下生效。第一次启用后如果没反应，注销重登一次即可。",
+                         "caption faint", wrap=True))
+        column.append(picker)
+
         last = card(padding=16, spacing=12)
         body = card_body(last)
         header = hbox(8)
@@ -303,6 +322,23 @@ class SettingsPage:
     def _set_delay(self, value: str) -> None:
         self.ctx.config.config.capture.delay_seconds = int(value)
         self.ctx.config.save()
+
+    def _picker_status_text(self) -> str:
+        callback = self.ctx.window_picker_status
+        if callback is None:
+            return "状态未知"
+        try:
+            return shell_picker.status_text(callback())
+        except Exception:
+            return "状态未知"
+
+    def _enable_picker(self) -> None:
+        callback = self.ctx.enable_window_picker
+        if callback is None:
+            return
+        message = shell_picker.status_text(callback())
+        self.picker_status.set_text(message)
+        self.toast.show(message)
 
     # -- 标注 -----------------------------------------------------------
     def _annotate_tab(self) -> Gtk.Widget:
@@ -708,3 +744,5 @@ class SettingsPage:
     def refresh(self) -> None:
         self._refresh_hotkeys()
         self._refresh_autostart_text()
+        if getattr(self, "picker_status", None) is not None:
+            self.picker_status.set_text(self._picker_status_text())

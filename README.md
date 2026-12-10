@@ -9,6 +9,7 @@ Linux（GNOME / Wayland 优先）上的截图、标注、贴图置顶与录屏�
 ## 功能
 
 - **截图**：选区 / 整屏 / 窗口；多屏逐屏覆盖；放大镜、像素取色、尺寸读数、边缘吸附、延时。
+  在 GNOME 下还可以**悬停识别窗口**：鼠标停在窗口上直接高亮整窗，单击选中（需要 ShotX 的 Shell 扩展）。
 - **标注**：自由画线、箭头、矩形、椭圆、文字气泡、打码、**实心遮挡**、高亮；撤销 / 重做；颜色、线宽、透明度。
   标注默认进入「遮挡」模式（按压拖拽即涂实心块，默认黑色，可在颜色盘改色）；
   打码是不可逆随机块（每块颜色由随机盐值决定，不读取原图像素），敏感内容请用「遮挡」。
@@ -67,6 +68,10 @@ sudo apt install ./shotx_0.9.1_all.deb
 - `~/.local/share/shotx/`（代码）
 - `~/.local/share/applications/io.github.shotx.ShotX.desktop`
 - `~/.local/share/icons/hicolor/scalable/apps/io.github.shotx.ShotX.svg`
+
+窗口悬停识别的 GNOME Shell 扩展随应用一起安装；第一次启动 ShotX 时会
+复制到 `~/.local/share/gnome-shell/extensions/` 并尝试启用。Wayland 下
+新装扩展有时要**注销重登一次**才会加载，设置 › 截图里能看到当前状态。
 
 GNOME 50 的 portal 要求 app id 与 desktop 条目一致，所以**请从应用菜单或 `~/.local/bin/shotx` 启动**；
 直接从源码目录用 `python3 -m shotx` 运行时，portal 可能把你识别成终端，快捷键会记错应用。
@@ -139,7 +144,8 @@ shotx --quit              # 退出正在运行的实例
 
 | 现象 | 原因 / 我们的处理 |
 |---|---|
-| 窗口截图会弹出系统的窗口选择器，不是悬停高亮整窗 | Wayland 不向普通应用暴露其他窗口的位置；只有系统选择器能给到窗口 |
+| 窗口悬停识别第一次没反应 | 扩展随应用安装，但 Wayland 下新装扩展通常要注销重登一次；设置 › 截图 里有状态 |
+| 扩展没启用时，窗口截图仍弹系统选择器 | Wayland 不向普通应用暴露其他窗口的位置；扩展提供该能力，没启用时退回系统选择器 |
 | 贴图窗口由 XWayland 子进程承载 | GNOME Wayland 没有客户端置顶协议；`_NET_WM_STATE_ABOVE` 会被 mutter 采纳 |
 | 录制输出 `.mkv` 而不是 `.mp4` | 本机没有 `h264parse`，无法把 H.264 封装进 MP4；Matroska + H.264/AAC 是可直接播放的替代 |
 | 跨屏不能一次拖选 | 一个 Wayland toplevel 不能跨输出；按屏切换（顶部「屏幕 1 / 2」或 `Tab`） |
