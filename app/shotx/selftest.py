@@ -35,6 +35,7 @@ def run() -> int:
     check("GStreamer 元素", _gst_elements)
     check("剪贴板", _clipboard)
     check("portal 版本", _portal_versions)
+    check("截图兜底", _screenshot_fallback)
     check("X11 授权", _x11_auth)
 
     failed = 0
@@ -135,6 +136,37 @@ def _portal_variants():
     assert len(known) == 2
     assert not merge_streams(known, seen, [Stream(3, 0, 0, 2560, 1440)])
     return "Screenshot / ScreenCast / GlobalShortcuts"
+
+
+def _screenshot_fallback():
+    """兜底：系统截图接口能不能一次拿到整张桌面，并按屏幕切开。"""
+    import os
+    import tempfile
+
+    from .capture import CaptureService
+    from .portal.bus import PortalBus
+    from .portal.screenshot import ScreenshotPortal
+
+    loop = GLib.MainLoop()
+    outcome: dict = {}
+
+    def done(result) -> None:
+        outcome["status"] = result.status
+        outcome["error"] = result.error
+        outcome["uri"] = result.results.get("uri") if result.ok else None
+        GLib.idle_add(loop.quit)
+
+    ScreenshotPortal(PortalBus()).take(done, interactive=False)
+    GLib.timeout_add_seconds(20, lambda: (loop.quit(), False)[1])
+    loop.run()
+    if not outcome.get("uri"):
+        return f"系统截图不可用：{outcome.get('error') or '超时'}"
+
+    from . import imageio
+    image = imageio.load_image(GLib.filename_from_uri(outcome["uri"])[0])
+    monitors = CaptureService.list_monitors()
+    pieces = CaptureService()._split_desktop_image(image) if monitors else []
+    return f"{image.width}×{image.height}，切成 {len(pieces)} 块屏"
 
 
 def _desktop_entry():
