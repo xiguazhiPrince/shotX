@@ -181,7 +181,8 @@ class RecordService:
         if mode == "window":
             self._start_window()
             return
-        self.app.capture.capture_monitors(self._on_frames)
+        # 框选只需要一张静止画面：走系统截图接口，不要先弹共享屏幕对话框。
+        self.app.capture.capture_selection_frames(self._on_frames)
 
     def _on_frames(self, frames, error: str | None) -> None:
         if error or not frames:

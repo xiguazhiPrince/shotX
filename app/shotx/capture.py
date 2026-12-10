@@ -451,6 +451,19 @@ class CaptureService:
 
         self.screenshot.take(done, interactive=False)
 
+    def capture_selection_frames(
+        self, callback: Callable[[list[MonitorFrame], str | None], None],
+    ) -> None:
+        """框选录制用的静止画面：优先系统截图，别先弹「共享屏幕」。"""
+        def done(frames: list[MonitorFrame], error: str | None) -> None:
+            if frames:
+                callback(frames, None)
+                return
+            log.warning("系统截图取帧失败，改用共享屏幕取帧：%s", error or "没有画面")
+            self.capture_monitors(callback)
+
+        self.fallback_screenshot(done)
+
     def _split_desktop_image(self, image: Image.Image) -> list[MonitorFrame]:
         monitors = self.list_monitors()
         if not monitors:
