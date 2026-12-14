@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 安装「定格 ShotX」到当前用户目录。
-# 用法：./install.sh [--autostart] [--force]
+# 用法：./install.sh [--autostart] [--force] [--no-agent-skill]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,11 +10,15 @@ APP_ID="io.github.shotx.ShotX"
 BIN="${PREFIX}/bin/shotx"
 DESKTOP="${PREFIX}/share/applications/${APP_ID}.desktop"
 ICON_DIR="${PREFIX}/share/icons/hicolor/scalable/apps"
+SKILL_SRC="${ROOT}/skills/shotx"
+SKILL_DIR="${HOME}/.agents/skills/shotx"
 
 AUTOSTART=0
+AGENT_SKILL=1
 for arg in "$@"; do
   case "$arg" in
     --autostart) AUTOSTART=1 ;;
+    --no-agent-skill) AGENT_SKILL=0 ;;
     --force) ;;
     *) echo "未知参数：$arg"; exit 1 ;;
   esac
@@ -102,6 +106,21 @@ if [ "${SKIP_SELFTEST:-0}" != "1" ]; then
   "${BIN}" --selftest || true
 fi
 
+# 给 AI Agent 用的说明文件。默认安装，--no-agent-skill 可跳过。
+#
+# 只写 ~/.agents/skills/shotx/SKILL.md 这一份，不碰 ~/.agents/.skill-lock.json：
+# 那是 skill 管理器自己的台账（记着每个 skill 的来源和 commit），
+# 由安装脚本代写会让它的更新逻辑对不上账。
+if [ "${AGENT_SKILL}" = "1" ]; then
+  if [ -f "${SKILL_SRC}/SKILL.md" ]; then
+    mkdir -p "${SKILL_DIR}"
+    install -m 644 "${SKILL_SRC}/SKILL.md" "${SKILL_DIR}/SKILL.md"
+    echo "→ 已写入 AI Agent 技能：${SKILL_DIR}/SKILL.md"
+  else
+    echo "→ 跳过 AI Agent 技能（源码里没有 ${SKILL_SRC}/SKILL.md）"
+  fi
+fi
+
 cat <<MSG
 
 安装完成。
@@ -122,4 +141,8 @@ Wayland 下新装扩展要注销重登一次才会加载，重登后自动生效
 
 GNOME 50 的 portal 要求 app id 与 desktop 条目一致；本脚本已经写好
 ~/.local/share/applications/${APP_ID}.desktop，请从菜单或上面的命令启动。
+
+给脚本 / AI Agent 用：
+  ${BIN} --capture screen --json   # 截整屏，输出一行 JSON，含保存路径
+  ${BIN} --diagnose --json         # 能力矩阵，不弹窗不授权
 MSG

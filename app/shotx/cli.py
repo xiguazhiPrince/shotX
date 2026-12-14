@@ -9,6 +9,9 @@
     shotx --settings          直接打开设置
     shotx --diagnose          打印能力矩阵
     shotx --quit              退出正在运行的实例
+
+给脚本 / AI Agent 用时，截图命令可以加 ``--json``：结果以一行 JSON 打到
+标准输出，失败时退出码非 0。详见 ``agentio.py``。
 """
 
 from __future__ import annotations
@@ -34,7 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--recent", action="store_true", help="打开最近保存")
     parser.add_argument("--selftest", action="store_true", help="无界面自检（不弹窗口）")
     parser.add_argument("--diagnose", action="store_true", help="打印本机能力矩阵")
-    parser.add_argument("--json", action="store_true", help="诊断输出 JSON")
+    parser.add_argument("--json", action="store_true",
+                        help="结构化输出：截图结果 / 诊断信息打成 JSON，便于脚本和 AI Agent 读取")
     parser.add_argument("--pin-last", action="store_true", help="把最近一张截图贴到屏幕上")
     parser.add_argument("--delay-capture", action="store_true", help="延时截图")
     parser.add_argument("--quit", action="store_true", help="退出正在运行的实例")

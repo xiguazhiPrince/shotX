@@ -60,6 +60,7 @@ sudo apt install ./shotx_0.9.1_all.deb
 ```bash
 ./install.sh              # 安装到 ~/.local/share/shotx + ~/.local/bin/shotx
 ./install.sh --autostart  # 同时写入开机自启动
+./install.sh --no-agent-skill  # 不装给 AI Agent 用的技能文件（见下）
 ```
 
 安装脚本最后会自动跑一次 `--selftest`（纯逻辑，不弹窗）。它会写入：
@@ -68,6 +69,12 @@ sudo apt install ./shotx_0.9.1_all.deb
 - `~/.local/share/shotx/`（代码）
 - `~/.local/share/applications/io.github.shotx.ShotX.desktop`
 - `~/.local/share/icons/hicolor/scalable/apps/io.github.shotx.ShotX.svg`
+- `~/.agents/skills/shotx/SKILL.md`（给 AI Agent 的技能说明，`--no-agent-skill` 可跳过）
+
+那个 skill 目录是 Claude Code / DeepSeek Harness 这类工具扫描的位置，
+让 Agent 自己知道怎么调用 `shotx`、结果从哪读、命令丢了怎么装回来。
+安装脚本只写 `SKILL.md` 这一个文件，不动同目录下的 `.skill-lock.json`
+——那是 skill 管理器自己的台账。重复执行安装是幂等的。
 
 窗口悬停识别的 GNOME Shell 扩展随应用一起安装；第一次启动 ShotX 时会
 复制到 `~/.local/share/gnome-shell/extensions/`、写进 GNOME 的扩展启用
@@ -130,6 +137,26 @@ shotx --diagnose [--json] # 打印能力矩阵
 shotx --selftest          # 无界面自检（不弹窗口、不触发授权）
 shotx --quit              # 退出正在运行的实例
 ```
+
+### 给脚本和 AI Agent 用
+
+截图命令加 `--json` 就变成机器可读的：**标准输出只有一行 JSON**，
+成功退出码 0，失败退出码非 0。
+
+```console
+$ shotx --capture screen --json
+{"ok": true, "mode": "screen", "path": "/home/x/Pictures/ShotX/2026-12-14 11-20-01.png",
+ "width": 1920, "height": 1080, "width_px": 1920, "height_px": 1080,
+ "copied": false, "pinned": false}
+
+$ shotx --capture window --json
+{"ok": false, "mode": "window", "error": "窗口截图被取消"}
+```
+
+- `path` 是图真正存到哪，直接用这个字段，别假设目录（保存目录可配置）。
+- 只支持 `screen` 和 `window`。`--capture area` 要人拖选区框，`--json` 会直接拒绝。
+- `--diagnose --json` 也可以一起用；它不弹窗、不触发任何系统授权，适合做环境探测。
+- 无图形会话、缺 XAUTHORITY 这类启动失败，同样会吐出 `{"ok": false, ...}`。
 
 ## 文件位置
 

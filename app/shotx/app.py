@@ -79,6 +79,10 @@ class ShotXApp(Gtk.Application):
         self._startup_done = False
         self._registered_early = registered
         self._register_attempted = True
+        # --json：调用方（脚本 / AI Agent）要的是一行 JSON 和一个准确的退出码，
+        # 不是 toast 通知。为 None 时完全走原来的界面流程。
+        self._json_mode: str | None = None
+        self._json_exit_code: int | None = None
 
     # -- 生命周期 -------------------------------------------------------
     def do_startup(self) -> None:
@@ -190,8 +194,21 @@ class ShotXApp(Gtk.Application):
         log.info("do_command_line：%s", command_line.get_arguments())
         argv = command_line.get_arguments()
         args, _unknown = parse(argv[1:])
+        # 没带 IS_LAST，GApplication 会先把本进程的命令行转发给已经在跑的
+        # 那个实例（比如 --daemon 常驻的那个）。转发之后本地这个进程只剩一个
+        # 退出码 0，--json 调用方会以为一切正常，却永远等不到那行 JSON。
+        try:
+            command_line.set_is_remote(False)
+        except (AttributeError, TypeError):
+            pass
         if args.debug:
             os.environ["SHOTX_DEBUG"] = "1"
+
+        if args.json and not (args.capture or args.diagnose):
+            # 其余模式没有结构化输出可给，静默返回 0 等于骗调用方。
+            from .agentio import CaptureResult, emit_result
+
+            return emit_result(CaptureResult.failure("", "--json 只能配合 --capture 或 --diagnose 使用"))
 
         if args.pin_last:
             self._hold_app()
@@ -214,6 +231,18 @@ class ShotXApp(Gtk.Application):
             self._hold_app()
             return 0
         if args.capture:
+            if args.json:
+                # 无人值守截图：不弹覆盖层、不弹 toast，结束时打一行 JSON 就退出。
+                # area 要等人拖选区框，Agent 调它只会卡住，这里直接拒绝。
+                from .agentio import AgentError, check_mode
+
+                try:
+                    check_mode(args.capture)
+                except AgentError as exc:
+                    from .agentio import CaptureResult, emit_result
+
+                    return emit_result(CaptureResult.failure(args.capture, str(exc)))
+                self._json_mode = args.capture
             self._hold_app()
             GLib.idle_add(self._dispatch_capture, args.capture)
             return 0
@@ -252,6 +281,45 @@ class ShotXApp(Gtk.Application):
         else:
             self.start_capture(mode)
 
+    # -- 无人值守输出（--json）------------------------------------------
+    def _json_finish(self, result) -> None:
+        """打一行 JSON、关掉应用，用退出码告诉调用方成功还是失败。"""
+        from .agentio import emit_result
+
+        self._json_mode = None
+        code = emit_result(result)
+        # 退出码要先存下来：GLib 主循环跑完后 run() 才会把返回值交回去。
+        self._json_exit_code = code
+        GLib.idle_add(self.quit_app)
+
+    def _json_fail(self, mode: str, error: str) -> None:
+        from .agentio import CaptureResult
+
+        self._json_finish(CaptureResult.failure(mode, error))
+
+    def _json_save(
+        self, mode: str, image, monitor=None, region=None,
+        *, do_copy: bool = False, do_pin: bool = False,
+    ) -> None:
+        """保存一张已经拿到的图，并把结果打出去。
+
+        保存失败不能走 ``_show_save_error``：那个会弹对话框让用户挑目录，
+        对一个看不见屏幕的调用方来说就是永久卡住。
+        """
+        size = getattr(image, "size", None) if image is not None else None
+        if self.export is None:
+            self._json_fail(mode, "导出服务还没初始化")
+            return
+        outcome = self.export.process(
+            image, monitor=monitor, region=region,
+            do_copy=do_copy, do_save=True, do_pin=do_pin,
+        )
+        from .agentio import CaptureResult
+
+        self._json_finish(CaptureResult.from_outcome(
+            mode, outcome, size, copy_requested=do_copy, pin_requested=do_pin,
+        ))
+
     # -- 窗口 -----------------------------------------------------------
     def show_window(self, page: str | None = None) -> None:
         if self.context is None:
@@ -271,6 +339,9 @@ class ShotXApp(Gtk.Application):
         log.info("start_capture：mode=%s delay=%s capture服务=%s", mode, delay,
                  "已就绪" if self.capture is not None else "未就绪")
         if self.capture is None:
+            if self._json_mode:
+                self._json_fail(self._json_mode, "截图服务还没准备好")
+                return
             self.toast("截图服务还没准备好，请稍后再试")
             return
         if self._delay_source:
@@ -279,6 +350,9 @@ class ShotXApp(Gtk.Application):
             return
         if mode == "window":
             self.capture.capture_window(self._on_window_captured)
+            if self._json_mode:
+                # 无人值守时不发通知：调用方看不见，发了也没人看。
+                return
             self.notify("正在等待系统窗口选择", "在系统对话框里点一个窗口即可")
             return
         delay = self.config.config.capture.delay_seconds if delay is None else delay
@@ -307,6 +381,8 @@ class ShotXApp(Gtk.Application):
 
     def _grab_monitors(self, mode: str = "screen") -> bool:
         if self.capture is None:
+            if self._json_mode:
+                self._json_fail(self._json_mode, "截图服务还没准备好")
             return False
         # 每次截图都是新的一轮：上一轮可能已经用过兜底，这里必须清零，
         # 否则第二次截图失败时会直接报错、再也走不到兜底。
@@ -325,8 +401,9 @@ class ShotXApp(Gtk.Application):
         # 之前这里的提示没有超时，只留了一行「正在申请屏幕访问授权」，
         # 一旦某个回调没回来，界面就永远骗用户说还在申请。现在给提示设了寿命，
         # 而且不管成功失败都会被后面的提示顶掉。
-        self.toast("正在向系统申请屏幕（最多 10 秒，超时改用系统截图）", timeout=10)
-        self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
+        if not self._json_mode:
+            self.toast("正在向系统申请屏幕（最多 10 秒，超时改用系统截图）", timeout=10)
+            self.notify("正在抓取画面…", "如果弹出系统对话框，记得把要截的几块屏都勾上")
         if mode == "screen":
             self.capture.capture_monitors(self._on_screen_captured)
         else:
@@ -336,6 +413,9 @@ class ShotXApp(Gtk.Application):
     def _on_screen_captured(self, frames, error: str | None) -> None:
         if error or not frames:
             if getattr(self, "_fallback_tried", False):
+                if self._json_mode:
+                    self._json_fail(self._json_mode, error or "没有拿到画面")
+                    return
                 self.notify("整屏截图失败", error or "没有拿到画面")
                 self.toast(f"整屏截图失败：{error or '没有拿到画面'}")
                 return
@@ -357,6 +437,9 @@ class ShotXApp(Gtk.Application):
                         break
         except Exception:
             pass
+        if self._json_mode:
+            self._json_save(self._json_mode, frame.image, monitor=frame.monitor)
+            return
         outcome = self.export.process(frame.image, monitor=frame.monitor)
         if outcome.error:
             self.toast(outcome.error)
@@ -386,6 +469,9 @@ class ShotXApp(Gtk.Application):
     def _on_monitors_captured(self, frames, error: str | None, preselect: dict | None = None) -> None:
         if error or not frames:
             if getattr(self, "_fallback_tried", False):
+                if self._json_mode:
+                    self._json_fail(self._json_mode, error or "没有拿到画面")
+                    return
                 self.notify("截图失败", error or "没有拿到画面")
                 self.toast(f"截图失败：{error or '没有拿到画面'}")
                 return
@@ -511,12 +597,19 @@ class ShotXApp(Gtk.Application):
 
     def _on_window_captured(self, image, error: str | None) -> None:
         if image is None:
+            if self._json_mode:
+                self._json_fail(self._json_mode, error or "窗口截图被取消")
+                return
             self.notify("窗口截图取消", error or "")
             return
         from .overlay.window_editor import WindowEditor
 
         monitors = self.capture.list_monitors() if self.capture else []
         monitor = monitors[0] if monitors else None
+        if self._json_mode:
+            # 批注编辑器是给人用的；无人值守时直接存原图。
+            self._json_save(self._json_mode, image, monitor=monitor)
+            return
 
         def done(action: str, edited) -> None:
             self.window_editor = None
@@ -557,9 +650,14 @@ class ShotXApp(Gtk.Application):
     def repeat_last_region(self) -> None:
         region = self.config.config.capture.last_region
         if not region or not region.get("width"):
+            if self._json_mode:
+                self._json_fail(self._json_mode, "还没有记录上次区域，先手动框选一次")
+                return
             self.toast("还没有记录上次区域，先框选一次")
             return
         if self.capture is None:
+            if self._json_mode:
+                self._json_fail(self._json_mode, "截图服务还没准备好")
             return
         self.capture.capture_monitors(
             lambda frames, error: self._on_monitors_captured(frames, error, preselect=region)
@@ -1005,7 +1103,13 @@ def _has_element(name: str) -> bool:
 
 def run_app(argv: list[str], bus: PortalBus | None = None, registered: bool = False) -> int:
     app = ShotXApp(bus=bus, registered=registered)
-    return app.run(argv)
+    code = app.run(argv)
+    # GTK 的 run() 返回值来自 do_command_line 的返回码，拿不到我们延迟打完
+    # JSON 之后才定下来的结果，所以以 _json_exit_code 为准。
+    json_code = getattr(app, "_json_exit_code", None)
+    if json_code is not None:
+        return int(json_code)
+    return code
 
 
 def main(argv: list[str] | None = None, bus: PortalBus | None = None,
