@@ -1,3 +1,18 @@
+shotx (0.9.3) unstable; urgency=medium
+
+  * 截图支持 --json 结构化输出，给脚本和 AI Agent 用。
+    - shotx --capture screen --json / window --json 输出一行 JSON，
+      带保存路径 path 和图片尺寸，成功退出码 0、失败非 0。
+    - --capture area 加 --json 会被直接拒绝：选区要人拖框，自动化调用会永久挂住。
+    - 保存失败不再弹「选择目录」对话框，改为在 JSON 的 error 字段里说明。
+    - 无图形会话、缺 XAUTHORITY、配置目录建不出来，一律给 JSON 加非零退出码。
+    - --json 的参数校验放在建目录 / 开日志 / 初始化 GTK 之前，参数用错能立刻返回。
+    - 修掉 --daemon 常驻时新进程把命令行转发给老进程、自己退 0 却不出 JSON 的问题。
+  * 安装脚本默认写入一份 AI Agent 技能说明到 ~/.agents/skills/shotx/SKILL.md，
+    可用 --no-agent-skill 关闭；重复执行安装是幂等的。
+
+ -- ShotX <shotx@localhost>  Mon, 14 Dec 2026 11:30:00 +0800
+
 shotx (0.9.2) unstable; urgency=medium
 
   * 多屏截图：外接屏不再「选不中」。
